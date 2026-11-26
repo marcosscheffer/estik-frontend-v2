@@ -6,6 +6,7 @@ import {
   Building2,
   ChevronDown,
   ClipboardList,
+  FileText,
   History,
   KeyRound,
   LayoutDashboard,
@@ -17,6 +18,7 @@ import {
   Settings,
   ShieldCheck,
   Ticket,
+  Truck,
   UserCircle,
   Users,
   X,
@@ -67,6 +69,8 @@ const groups: NavGroup[] = [
     items: [
       { to: "/stock/balances", label: "Saldos", icon: Boxes, need: access.stock },
       { to: "/stock/movements", label: "Movimentações", icon: Repeat, need: access.stock },
+      { to: "/stock/purchases", label: "Notas fiscais", icon: FileText, need: access.stockWrite },
+      { to: "/stock/suppliers", label: "Fornecedores", icon: Truck, need: access.stockWrite },
       // Itens e Categorias agora são criados/editados dentro de Saldos (as rotas /items e /categories continuam existindo)
     ],
   },

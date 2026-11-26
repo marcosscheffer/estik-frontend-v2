@@ -24,6 +24,13 @@ export function getErrorMessage(error: unknown, fallback = "Algo deu errado"): s
     if (status === 409 && url.startsWith("/tickets")) {
       return "O chamado foi alterado por outra pessoa. Recarregue a página e tente de novo.";
     }
+    // V32: items/stock_balance/stock_movement com ON DELETE RESTRICT
+    if (status === 409 && error.config?.method === "delete" && /^\/categories\//.test(url)) {
+      return "A categoria ainda tem itens. Apague ou mova os itens antes.";
+    }
+    if (status === 409 && error.config?.method === "delete" && /^\/items\//.test(url)) {
+      return "O item já tem saldo ou movimentações e não pode ser apagado.";
+    }
     // assign/function/deactivate no próprio usuário
     if (status === 409 && /^\/users\/[^/]+\/(assign|function|deactivate)$/.test(url)) {
       return "Você não pode alterar o próprio papel ou status.";

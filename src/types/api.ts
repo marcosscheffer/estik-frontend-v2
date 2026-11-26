@@ -435,9 +435,42 @@ export interface TransferRequest {
   stockBalanceId: UUID;
   facilityDestinationId: UUID;
   departamentDestinationId: UUID;
-  itemId: UUID;
+  /** o item vem do saldo de origem (o backend não recebe mais itemId) */
   quantity: number;
   description?: string;
+}
+
+/* ---------- Fornecedores e notas (suppliers / purchases) ---------- */
+export interface SupplierResponse {
+  id: UUID;
+  name: string;
+  createdAt: ISODate;
+}
+export interface SupplierRequest {
+  name: string;
+}
+export interface PurchaseFileResponse {
+  id: UUID;
+  fileName: string;
+  /** relativo e assinado: "/files/{id}?expires=..&signature=.." */
+  fileUrl: string;
+  fileType: string;
+}
+export interface PurchaseSummaryResponse {
+  id: UUID;
+  supplier: { id: UUID; name: string } | null;
+  code: string;
+}
+export interface PurchaseResponse extends PurchaseSummaryResponse {
+  /** null quando a nota foi registrada sem arquivo */
+  file: PurchaseFileResponse | null;
+  createdAt: ISODate;
+}
+/** parte "request" do POST /stock/movements/entry/purchase (o arquivo vai na parte "files") */
+export interface EntryPurchaseRequest {
+  supplierId: UUID;
+  code: string;
+  items: MovementRequest[];
 }
 
 /* ---------- Notifications ---------- */

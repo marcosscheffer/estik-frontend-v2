@@ -122,7 +122,7 @@ function TransferForm({
 
   const save = useApiMutation({
     mutationFn: (d: TransferData) =>
-      stockService.transfer({ ...d, itemId: selected!.item.id, description: d.description || undefined }),
+      stockService.transfer({ ...d, description: d.description || undefined }),
     invalidate: [["stock"]],
     success: "Transferência registrada",
     onSuccess: onDone,

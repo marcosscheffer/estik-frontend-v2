@@ -6,6 +6,7 @@ import {
   useFacilityOptions,
   useItemOptions,
   useSpecializationOptions,
+  useSupplierOptions,
 } from "@/hooks/useLookups";
 
 type BaseProps = Omit<React.ComponentProps<typeof Select>, "options">;
@@ -54,6 +55,16 @@ export const SpecializationSelect = forwardRef<HTMLSelectElement, BaseProps>(fun
   ref,
 ) {
   const { data = [], isLoading } = useSpecializationOptions();
+  return (
+    <Select key={isLoading ? "loading" : "ready"} ref={ref} options={data} placeholder={isLoading ? "Carregando..." : placeholder} {...props} />
+  );
+});
+
+export const SupplierSelect = forwardRef<HTMLSelectElement, BaseProps>(function SupplierSelect(
+  { placeholder = "Selecione o fornecedor", ...props },
+  ref,
+) {
+  const { data = [], isLoading } = useSupplierOptions();
   return (
     <Select key={isLoading ? "loading" : "ready"} ref={ref} options={data} placeholder={isLoading ? "Carregando..." : placeholder} {...props} />
   );

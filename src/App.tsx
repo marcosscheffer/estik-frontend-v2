@@ -20,6 +20,9 @@ import { BalancesPage } from "@/pages/stock/BalancesPage";
 import { BalanceCategoriesPage } from "@/pages/stock/BalanceCategoriesPage";
 import { CategoryBalancesPage } from "@/pages/stock/CategoryBalancesPage";
 import { MovementsPage } from "@/pages/stock/MovementsPage";
+import { PurchasesPage } from "@/pages/purchases/PurchasesPage";
+import { PurchaseDetailPage } from "@/pages/purchases/PurchaseDetailPage";
+import { SuppliersPage } from "@/pages/purchases/SuppliersPage";
 import { UsersPage } from "@/pages/users/UsersPage";
 import { UserDetailPage } from "@/pages/users/UserDetailPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
@@ -60,6 +63,12 @@ export default function App() {
             <Route path="stock/movements" element={<MovementsPage />} />
             <Route path="items" element={<ItemsPage />} />
             <Route path="categories" element={<CategoriesPage />} />
+          </Route>
+          {/* fornecedores e notas: o backend exige STOCK_MANAGE até no GET */}
+          <Route element={<PermissionRoute need={access.stockWrite} />}>
+            <Route path="stock/purchases" element={<PurchasesPage />} />
+            <Route path="stock/purchases/:id" element={<PurchaseDetailPage />} />
+            <Route path="stock/suppliers" element={<SuppliersPage />} />
           </Route>
 
           <Route element={<PermissionRoute need={access.facilities} />}>

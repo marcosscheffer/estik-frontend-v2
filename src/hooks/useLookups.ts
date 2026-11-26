@@ -3,6 +3,7 @@ import { facilitiesService } from "@/services/facilities";
 import { departamentsService } from "@/services/departaments";
 import { categoriesService, itemsService } from "@/services/catalog";
 import { specializationsService } from "@/services/specializations";
+import { suppliersService } from "@/services/purchases";
 
 // Listas usadas nos <select> dos formulários e filtros.
 const LOOKUP_SIZE = 100;
@@ -52,6 +53,16 @@ export function useSpecializationOptions(enabled = true) {
     queryFn: () => specializationsService.list({ size: LOOKUP_SIZE }),
     select: (d) =>
       [...d.items].sort((a, b) => a.name.localeCompare(b.name)).map((s) => ({ value: s.id, label: s.name })),
+    staleTime,
+    enabled,
+  });
+}
+
+export function useSupplierOptions(enabled = true) {
+  return useQuery({
+    queryKey: ["lookup", "suppliers"],
+    queryFn: () => suppliersService.list({ size: LOOKUP_SIZE }),
+    select: (d) => d.items.map((s) => ({ value: s.id, label: s.name })),
     staleTime,
     enabled,
   });

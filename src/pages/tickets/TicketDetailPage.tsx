@@ -82,8 +82,13 @@ export function TicketDetailPage() {
   // então vale também com o chamado já em andamento
   const canAssume =
     isForwarded && !isAssignee && !isRequester && ["FORWARDED", "REFORWARDED", "PROGRESS"].includes(ticket.status);
-  // Ticket.forward/reforward: qualquer status menos resolvido ou cancelado
-  const canForward = can(access.forwardTickets) && !closed;
+  // Ticket.forward/reforward: qualquer status menos resolvido ou cancelado.
+  // ForwardTicketUseCase: TICKET_MANAGE encaminha qualquer um; o supervisor só os da área dele.
+  const myArea = claims?.specializationId;
+  const ticketArea = ticket.specialization?.id;
+  const canForward =
+    !closed &&
+    (can("TICKET_MANAGE") || (can("TICKET_SUPERVISOR") && !!myArea && myArea === ticketArea));
   const canResolve = isAssignee && ticket.status === "PROGRESS";
   const canReopen = isRequester && ticket.status === "RESOLVED";
   const canCancel = isRequester && !closed;
