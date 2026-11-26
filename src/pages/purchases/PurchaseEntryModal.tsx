@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { FileText, Plus, Trash2, X } from "lucide-react";
+import { FileText, Plus, Trash2, Upload, X } from "lucide-react";
 import { useApiMutation } from "@/hooks/useApiMutation";
 import { purchasesService } from "@/services/purchases";
 import { Button, Input, Modal, Textarea } from "@/components/ui";
@@ -115,7 +115,7 @@ export function PurchaseEntryModal({ open, onClose }: { open: boolean; onClose: 
             <div className="space-y-1.5">
               <SupplierSelect label="Fornecedor" {...register("supplierId")} error={errors.supplierId?.message} />
               <button type="button" className="text-xs font-medium text-sky-400 hover:text-sky-300" onClick={() => setNewSupplier(true)}>
-                + Cadastrar fornecedor
+                + Cadastrar novo fornecedor
               </button>
             </div>
             <Input label="Número da nota" placeholder="Ex.: 000123" {...register("code")} error={errors.code?.message} />
@@ -146,6 +146,7 @@ export function PurchaseEntryModal({ open, onClose }: { open: boolean; onClose: 
             <div className="space-y-2">
               {fields.map((f, i) => (
                 <div key={f.id} className="flex items-start gap-2">
+                  <span className="mt-2.5 w-5 shrink-0 text-right text-xs tabular-nums text-slate-500">{i + 1}.</span>
                   <ItemSelect
                     className="min-w-0 flex-1"
                     aria-label={`Item ${i + 1}`}
@@ -187,12 +188,27 @@ export function PurchaseEntryModal({ open, onClose }: { open: boolean; onClose: 
                 <Button type="button" size="sm" variant="ghost" icon={<X className="size-4" />} onClick={() => pickFile(null)} aria-label="Tirar arquivo" title="Tirar arquivo" />
               </div>
             ) : (
-              <input
-                type="file"
-                accept="application/pdf,image/*,.xml"
-                onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
-                className="block w-full text-sm text-slate-400 file:mr-3 file:rounded-md file:border-0 file:bg-slate-800 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-200 hover:file:bg-slate-700"
-              />
+              <label
+                className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-slate-700 px-4 py-4 text-sm text-slate-400 transition hover:border-emerald-500/60 hover:bg-emerald-500/[0.04]"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  pickFile(e.dataTransfer.files?.[0] ?? null);
+                }}
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-400">
+                  <Upload className="size-4" />
+                </span>
+                <span>
+                  <span className="font-medium text-slate-200">Escolher arquivo</span> ou arraste aqui
+                </span>
+                <input
+                  type="file"
+                  accept="application/pdf,image/*,.xml"
+                  onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
+                  className="sr-only"
+                />
+              </label>
             )}
             {fileError ? (
               <p className="text-xs text-red-400">{fileError}</p>

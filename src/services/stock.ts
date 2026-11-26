@@ -26,6 +26,8 @@ export interface MovementFilters extends PageParams {
   facilityId?: UUID;
   departamentId?: UUID;
   type?: MovementType;
+  /** só as entradas feitas por essa nota */
+  purchaseId?: UUID;
 }
 
 /** entry/exit/adjust compartilham o mesmo body (MovementRequest). */

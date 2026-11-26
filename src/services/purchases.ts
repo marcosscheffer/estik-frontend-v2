@@ -25,6 +25,8 @@ export const suppliersService = {
     api.get<PageResult<SupplierResponse>>("/suppliers", { params: cleanParams(params) }).then((r) => r.data),
   get: (id: UUID) => api.get<SupplierResponse>(`/suppliers/${id}`).then((r) => r.data),
   create: (body: SupplierRequest) => api.post<SupplierResponse>("/suppliers", body).then((r) => r.data),
+  /** As notas desse fornecedor ficam sem fornecedor (FK ON DELETE SET NULL). */
+  remove: (id: UUID) => api.delete<void>(`/suppliers/${id}`).then((r) => r.data),
 };
 
 export const purchasesService = {
@@ -33,6 +35,8 @@ export const purchasesService = {
       .get<PageResult<PurchaseSummaryResponse>>("/purchases", { params: cleanParams(params) })
       .then((r) => r.data),
   get: (id: UUID) => api.get<PurchaseResponse>(`/purchases/${id}`).then((r) => r.data),
+  /** As entradas continuam no estoque, só perdem o vínculo com a nota (purchase_id vira null). */
+  remove: (id: UUID) => api.delete<void>(`/purchases/${id}`).then((r) => r.data),
 
   /**
    * Cria a nota e já dá entrada de todos os itens (uma transação no backend).
