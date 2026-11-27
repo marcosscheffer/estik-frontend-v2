@@ -35,6 +35,14 @@ export function getErrorMessage(error: unknown, fallback = "Algo deu errado"): s
     if (status === 409 && /^\/users\/[^/]+\/(assign|function|deactivate)$/.test(url)) {
       return "Você não pode alterar o próprio papel ou status.";
     }
+    // banco de soluções: editar é só do autor; apagar é do autor ou de SOLUTION_MANAGE
+    if (status === 403 && url.startsWith("/solutions")) {
+      return error.config?.method === "put"
+        ? "Só quem escreveu pode editar."
+        : "Só quem escreveu (ou quem modera o banco de soluções) pode apagar.";
+    }
+    if (status === 404 && url.startsWith("/solutions")) return "Esse problema ou solução não existe mais.";
+    if (status === 400 && data?.message === "File type invalid") return "Tipo de arquivo não aceito. Use PNG, JPEG, WEBP ou PDF.";
     if (status === 401 && /inactive/i.test(data?.message ?? "")) {
       return "Sua conta ainda está inativa. Aguarde a ativação por um administrador.";
     }

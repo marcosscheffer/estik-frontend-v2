@@ -15,6 +15,9 @@ export type Permission =
   | "COMPUTER_MANAGE"
   | "FACILITY_MANAGE"
   | "USER_MANAGE"
+  | "SOLUTION_READ"
+  | "SOLUTION_WORK"
+  | "SOLUTION_MANAGE"
   | "SYSTEM_MANAGE";
 export type TicketStatus = "OPEN" | "FORWARDED" | "REFORWARDED" | "PROGRESS" | "CANCELLED" | "RESOLVED";
 export type TicketPriority = "MILD" | "MODERATE" | "URGENT";
@@ -529,4 +532,60 @@ export interface PermissionResponse {
   permission: Permission;
   createdAt: ISODate;
   updatedAt: ISODate;
+}
+
+/* ---------- Banco de soluções (/solutions/posts e /solutions/responses) ---------- */
+
+export interface SolutionUserResponse {
+  id: UUID;
+  username: string;
+}
+export interface SolutionSpecializationResponse {
+  id: UUID;
+  name: string;
+}
+export interface SolutionFileResponse {
+  id: UUID;
+  /** Relativo à API ("/files/{id}?expires=..&signature=.."), público e válido por 1h. */
+  fileUrl: string;
+  fileType: string;
+  fileSize: number;
+  fileName: string;
+}
+/** GET /solutions/posts/{id}: o problema completo. */
+export interface SolutionPostResponse {
+  id: UUID;
+  title: string;
+  author: SolutionUserResponse;
+  /** área de quem postou; null se a pessoa não tem área */
+  specialization: SolutionSpecializationResponse | null;
+  description: string;
+  file: SolutionFileResponse | null;
+  createdAt: ISODate;
+  updatedAt: ISODate;
+}
+/** Item da lista GET /solutions/posts (sem descrição nem arquivo). */
+export interface SolutionPostSummaryResponse {
+  id: UUID;
+  title: string;
+  author: SolutionUserResponse;
+  specialization: SolutionSpecializationResponse | null;
+  createdAt: ISODate;
+}
+export interface SolutionPostRequest {
+  title: string;
+  description: string;
+}
+/** Uma solução (tópico) dentro do problema. */
+export interface SolutionReplyResponse {
+  id: UUID;
+  author: SolutionUserResponse;
+  message: string;
+  file: SolutionFileResponse | null;
+  createdAt: ISODate;
+  updatedAt: ISODate;
+}
+export interface CreateSolutionReplyRequest {
+  solutionPostId: UUID;
+  message: string;
 }

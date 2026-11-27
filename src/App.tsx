@@ -23,6 +23,8 @@ import { MovementsPage } from "@/pages/stock/MovementsPage";
 import { PurchasesPage } from "@/pages/purchases/PurchasesPage";
 import { PurchaseDetailPage } from "@/pages/purchases/PurchaseDetailPage";
 import { SuppliersPage } from "@/pages/purchases/SuppliersPage";
+import { SolutionsPage } from "@/pages/solutions/SolutionsPage";
+import { SolutionPostDetailPage } from "@/pages/solutions/SolutionPostDetailPage";
 import { UsersPage } from "@/pages/users/UsersPage";
 import { UserDetailPage } from "@/pages/users/UserDetailPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
@@ -45,6 +47,10 @@ export default function App() {
           <Route element={<PermissionRoute need={access.tickets} />}>
             <Route path="tickets" element={<TicketsPage />} />
             <Route path="tickets/:id" element={<TicketDetailPage />} />
+          </Route>
+          <Route element={<PermissionRoute need={access.solutions} />}>
+            <Route path="solutions" element={<SolutionsPage />} />
+            <Route path="solutions/:id" element={<SolutionPostDetailPage />} />
           </Route>
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="profile" element={<ProfilePage />} />

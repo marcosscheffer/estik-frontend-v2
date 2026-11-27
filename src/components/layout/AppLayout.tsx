@@ -23,6 +23,7 @@ import {
   Users,
   X,
   Layers,
+  BookOpenCheck,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { access, type Need } from "@/lib/permissions";
@@ -53,7 +54,10 @@ const groups: NavGroup[] = [
   {
     title: "Atendimento",
     icon: Ticket,
-    items: [{ to: "/tickets", label: "Chamados", icon: Ticket, need: access.tickets }],
+    items: [
+      { to: "/tickets", label: "Chamados", icon: Ticket, need: access.tickets },
+      { to: "/solutions", label: "Banco de soluções", icon: BookOpenCheck, need: access.solutions },
+    ],
   },
   {
     title: "Inventário",

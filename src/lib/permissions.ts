@@ -14,6 +14,8 @@ export const IMPLIED: Partial<Record<Permission, Permission[]>> = {
   TICKET_MANAGE: ["TICKET_OPEN", "TICKET_WORK", "TICKET_SUPERVISOR"],
   STOCK_MANAGE: ["STOCK_READ"],
   COMPUTER_MANAGE: ["COMPUTER_READ"],
+  SOLUTION_WORK: ["SOLUTION_READ"],
+  SOLUTION_MANAGE: ["SOLUTION_READ", "SOLUTION_WORK"],
   // perfil de sistema = acesso total
   SYSTEM_MANAGE: [
     "TICKET_OPEN",
@@ -26,6 +28,9 @@ export const IMPLIED: Partial<Record<Permission, Permission[]>> = {
     "COMPUTER_MANAGE",
     "FACILITY_MANAGE",
     "USER_MANAGE",
+    "SOLUTION_READ",
+    "SOLUTION_WORK",
+    "SOLUTION_MANAGE",
   ],
 };
 
@@ -103,6 +108,26 @@ export const PERMISSION_GROUPS: { title: string; items: PermissionItem[] }[] = [
     ],
   },
   {
+    title: "Banco de soluções",
+    items: [
+      {
+        value: "SOLUTION_READ",
+        label: "Ver soluções",
+        hint: "Lê os problemas e as soluções publicadas. Não publica nada.",
+      },
+      {
+        value: "SOLUTION_WORK",
+        label: "Publicar soluções",
+        hint: "Tudo de Ver soluções, e também publica problemas e soluções e edita ou apaga os que publicou.",
+      },
+      {
+        value: "SOLUTION_MANAGE",
+        label: "Moderar soluções",
+        hint: "Tudo de Publicar soluções, e também apaga problemas e soluções de qualquer pessoa. Editar continua sendo só de quem escreveu.",
+      },
+    ],
+  },
+  {
     title: "Administração",
     items: [
       {
@@ -172,6 +197,11 @@ export const access = {
   // pode receber encaminhamento, assumir e resolver
   receiveTickets: "TICKET_WORK",
   deleteTickets: ["TICKET_SUPERVISOR", "TICKET_MANAGE"],
+  // banco de soluções: GET pede SOLUTION_READ, o resto SOLUTION_WORK ou SOLUTION_MANAGE
+  solutions: "SOLUTION_READ",
+  solutionWrite: ["SOLUTION_WORK", "SOLUTION_MANAGE"],
+  // apagar o que outra pessoa publicou (editar é sempre só do autor)
+  solutionModerate: "SOLUTION_MANAGE",
   // lê a conversa de qualquer chamado (só leitura)
   superviseChats: ["TICKET_SUPERVISOR", "TICKET_MANAGE"],
 } as const satisfies Record<string, Need>;

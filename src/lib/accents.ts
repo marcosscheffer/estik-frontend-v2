@@ -27,17 +27,29 @@ export const accents = {
 
 export type AccentName = keyof typeof accents;
 
-/** Módulo → cor, pelo começo da rota. A mais específica vence. */
+/**
+ * Módulo → cor, pelo começo da rota. A mais específica vence.
+ * Uma cor por grupo do menu, para os itens de um grupo ficarem iguais:
+ * Atendimento azul, Inventário ciano, Estoque verde, Administração violeta, Sistema âmbar.
+ */
 const routeAccents: [string, AccentName][] = [
+  // Atendimento
   ["/tickets", "blue"],
+  ["/solutions", "blue"],
+  // Inventário
   ["/computers", "cyan"],
   ["/histories", "cyan"],
+  // Estoque (itens e categorias ficam dentro de Saldos)
   ["/stock", "emerald"],
-  ["/items", "amber"],
-  ["/categories", "amber"],
+  ["/items", "emerald"],
+  ["/categories", "emerald"],
+  // Administração
   ["/facilities", "violet"],
   ["/departaments", "violet"],
-  ["/users", "pink"],
+  ["/users", "violet"],
+  // Sistema
+  ["/roles", "amber"],
+  ["/specializations", "amber"],
   ["/notifications", "orange"],
 ];
 
