@@ -21,6 +21,8 @@ export type Permission =
   | "SYSTEM_MANAGE";
 export type TicketStatus = "OPEN" | "FORWARDED" | "REFORWARDED" | "PROGRESS" | "CANCELLED" | "RESOLVED";
 export type TicketPriority = "MILD" | "MODERATE" | "URGENT";
+/** Situação do prazo (SLA), calculada pelo backend. */
+export type SlaStatus = "ON_TIME" | "AT_RISK" | "OVERDUE" | "MET" | "BREACHED" | "NONE";
 export type OsType = "UBUNTU" | "WINDOWS";
 export type StorageType = "NVME" | "SSD" | "HDD";
 export type Direction = "RECEIVED" | "SENT" | "NONE";
@@ -255,6 +257,17 @@ export interface TicketSummaryResponse {
   status: TicketStatus;
   createdAt: ISODate;
 }
+/** Prazo do chamado. Só existe depois do primeiro encaminhamento. */
+export interface TicketSlaResponse {
+  id: UUID;
+  slaStartAt: ISODate;
+  /** 80% do prazo: a partir daqui fica AT_RISK */
+  slaWarnAt: ISODate;
+  dueAt: ISODate;
+  resolvedAt?: ISODate | null;
+  cancelledAt?: ISODate | null;
+  slaPolicy: SlaStatus;
+}
 export interface TicketResponse {
   id: UUID;
   /** Chat criado quando o técnico assume; null até lá. */
@@ -274,6 +287,8 @@ export interface TicketResponse {
   priority: TicketPriority;
   createdAt: ISODate;
   updatedAt: ISODate;
+  /** null enquanto o chamado não foi encaminhado (e em chamados antigos). */
+  slaPolicies?: TicketSlaResponse | null;
 }
 export interface CreateTicketRequest {
   title: string;

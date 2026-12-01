@@ -2,6 +2,7 @@ import type {
   Direction,
   MovementType,
   OsType,
+  SlaStatus,
   StorageType,
   TicketPriority,
   TicketStatus,
@@ -48,6 +49,24 @@ export const priorityTone: Record<TicketPriority, Tone> = {
   MILD: "gray",
   MODERATE: "amber",
   URGENT: "red",
+};
+
+/** Situação do prazo (SLA). */
+export const slaLabel: Record<SlaStatus, string> = {
+  ON_TIME: "No prazo",
+  AT_RISK: "Em risco",
+  OVERDUE: "Vencido",
+  MET: "Cumprido",
+  BREACHED: "Estourado",
+  NONE: "Sem prazo",
+};
+export const slaTone: Record<SlaStatus, Tone> = {
+  ON_TIME: "green",
+  AT_RISK: "amber",
+  OVERDUE: "red",
+  MET: "green",
+  BREACHED: "red",
+  NONE: "gray",
 };
 
 /** Nome da área (especialização) do chamado; "Sem área" quando vem vazia. */

@@ -23,6 +23,7 @@ import {
 import { TicketFormModal } from "./TicketFormModal";
 import { ForwardTicketModal } from "./ForwardTicketModal";
 import { TicketChat } from "./TicketChat";
+import { SlaPanel } from "./SlaPanel";
 
 const actionText: Record<TicketAction, string> = {
   assume: "Chamado assumido",
@@ -155,6 +156,7 @@ export function TicketDetailPage() {
                 Área <Badge>{specializationName(ticket.specialization)}</Badge>
               </span>
             </div>
+            {ticket.slaPolicies && <SlaPanel sla={ticket.slaPolicies} />}
             <div>
               <h3 className="text-xs font-medium uppercase tracking-wide text-slate-500">Descrição</h3>
               <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-200">
