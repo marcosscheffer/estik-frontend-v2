@@ -5,16 +5,17 @@ import { QRCodeSVG } from "qrcode.react";
 import { ArrowLeft, Printer } from "lucide-react";
 import { computersService } from "@/services/computers";
 import { Button, ErrorState, PageLoader } from "@/components/ui";
+import { osLabel } from "@/lib/labels";
 
 /*
- * Ficha de etiqueta do computador, com 8 x 12 cm (retrato).
- * Em cima: nome, processador e memória. Embaixo: QR code com o link do computador no Estik.
+ * Ficha de etiqueta do computador, com 6,5 x 12 cm (retrato).
+ * Em cima: nome, processador, memória e sistema operacional. Embaixo: QR code com o link do computador no Estik.
  * Sai no canto de uma folha A4 comum, com borda tracejada para recortar e colar na frente do PC.
  * Abre fora do AppLayout (sem menu) e chama window.print() sozinha quando os dados chegam.
  */
 
 // Tamanho da ficha (não do papel). O papel é A4 normal.
-const LABEL_W = "80mm";
+const LABEL_W = "65mm";
 const LABEL_H = "120mm";
 
 const printCss = `
@@ -73,9 +74,9 @@ export function ComputerLabelPage() {
         style={{
           width: LABEL_W,
           height: LABEL_H,
-          // linha de corte: ao recortar por ela, a ficha fica com 8 x 12 cm
+          // linha de corte: ao recortar por ela, a ficha fica com 6,5 x 12 cm
           border: "0.3mm dashed #888",
-          padding: "5mm",
+          padding: "4mm",
           boxSizing: "border-box",
           printColorAdjust: "exact",
           WebkitPrintColorAdjust: "exact",
@@ -98,11 +99,15 @@ export function ComputerLabelPage() {
             <dt style={{ fontSize: "6.5pt", textTransform: "uppercase", color: "#444" }}>Memória RAM</dt>
             <dd style={{ fontSize: "11pt", fontWeight: 600, lineHeight: 1.2, wordBreak: "break-word" }}>{pc.ram || "—"}</dd>
           </div>
+          <div>
+            <dt style={{ fontSize: "6.5pt", textTransform: "uppercase", color: "#444" }}>Sistema</dt>
+            <dd style={{ fontSize: "11pt", fontWeight: 600, lineHeight: 1.2, wordBreak: "break-word" }}>{osLabel[pc.os] ?? pc.os ?? "—"}</dd>
+          </div>
         </dl>
 
         {/* parte de baixo: QR code empurrado para o rodapé */}
         <div className="mt-auto flex flex-col items-center" style={{ gap: "2mm" }}>
-          <QRCodeSVG value={url} level="M" marginSize={0} style={{ width: "50mm", height: "50mm" }} />
+          <QRCodeSVG value={url} level="M" marginSize={0} style={{ width: "46mm", height: "46mm" }} />
           <div style={{ fontSize: "6.5pt", color: "#444", textAlign: "center" }}>Escaneie para abrir no Estik</div>
         </div>
       </div>
