@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRightLeft, Pencil, Trash2 } from "lucide-react";
+import { ArrowRightLeft, Pencil, Printer, Trash2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useApiMutation } from "@/hooks/useApiMutation";
 import { access } from "@/lib/permissions";
@@ -55,10 +55,20 @@ export function ComputerDetailPage() {
         title={pc.name}
         description={[pc.facility?.name, pc.departament?.name].filter(Boolean).join(" · ") || undefined}
         actions={
-          can(access.computerWrite) && <>
+          <>
+            {/* abre a ficha 10x15 cm em outra aba; ela chama a impressão sozinha */}
+            <Button
+              variant="secondary"
+              icon={<Printer className="size-4" />}
+              onClick={() => window.open(`/computers/${id}/ficha`, "_blank")}
+            >
+              Imprimir ficha
+            </Button>
+            {can(access.computerWrite) && <>
             <Button variant="secondary" icon={<Pencil className="size-4" />} onClick={() => setModal("edit")}>Editar</Button>
             <Button variant="secondary" icon={<ArrowRightLeft className="size-4" />} onClick={() => setModal("move")}>Mover</Button>
             <Button variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => setModal("delete")} aria-label="Excluir" />
+            </>}
           </>
         }
       />

@@ -10,6 +10,7 @@ import { TicketDetailPage } from "@/pages/tickets/TicketDetailPage";
 import { ComputersPage } from "@/pages/computers/ComputersPage";
 import { ComputerDetailPage } from "@/pages/computers/ComputerDetailPage";
 import { HistoriesPage } from "@/pages/computers/HistoriesPage";
+import { ComputerLabelPage } from "@/pages/computers/ComputerLabelPage";
 import { FacilitiesPage } from "@/pages/admin/FacilitiesPage";
 import { FacilityDetailPage } from "@/pages/admin/FacilityDetailPage";
 import { DepartamentsPage } from "@/pages/admin/DepartamentsPage";
@@ -42,6 +43,11 @@ export default function App() {
       </Route>
 
       <Route element={<ProtectedRoute />}>
+        {/* ficha de impressão do computador: fora do AppLayout para sair sem menu na folha */}
+        <Route element={<PermissionRoute need={access.computers} />}>
+          <Route path="computers/:id/ficha" element={<ComputerLabelPage />} />
+        </Route>
+
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           <Route element={<PermissionRoute need={access.tickets} />}>
