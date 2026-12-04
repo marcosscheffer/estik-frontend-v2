@@ -46,6 +46,7 @@ export default function App() {
         {/* ficha de impressão do computador: fora do AppLayout para sair sem menu na folha */}
         <Route element={<PermissionRoute need={access.computers} />}>
           <Route path="computers/:id/ficha" element={<ComputerLabelPage />} />
+          <Route path="computers/fichas" element={<ComputerLabelPage />} />
         </Route>
 
         <Route element={<AppLayout />}>
