@@ -8,15 +8,15 @@ import { Button, ErrorState, PageLoader } from "@/components/ui";
 import { osLabel } from "@/lib/labels";
 
 /*
- * Ficha de etiqueta do computador, com 6,5 x 12 cm (retrato).
+ * Ficha de etiqueta do computador, com 6 x 9,5 cm (retrato).
  * Em cima: nome, processador, memória e sistema operacional. Embaixo: QR code com o link do computador no Estik.
  * Sai no canto de uma folha A4 comum, com borda tracejada para recortar e colar na frente do PC.
  * Abre fora do AppLayout (sem menu) e chama window.print() sozinha quando os dados chegam.
  */
 
 // Tamanho da ficha (não do papel). O papel é A4 normal.
-const LABEL_W = "65mm";
-const LABEL_H = "120mm";
+const LABEL_W = "60mm";
+const LABEL_H = "95mm";
 
 const printCss = `
 @page { size: A4 portrait; margin: 10mm; }
@@ -74,41 +74,41 @@ export function ComputerLabelPage() {
         style={{
           width: LABEL_W,
           height: LABEL_H,
-          // linha de corte: ao recortar por ela, a ficha fica com 6,5 x 12 cm
+          // linha de corte: ao recortar por ela, a ficha fica com 6 x 9,5 cm
           border: "0.3mm dashed #888",
-          padding: "4mm",
+          padding: "3.5mm",
           boxSizing: "border-box",
           printColorAdjust: "exact",
           WebkitPrintColorAdjust: "exact",
         }}
       >
         {/* parte de cima: identificação e hardware */}
-        <div style={{ borderBottom: "0.4mm solid #000", paddingBottom: "2.5mm" }}>
-          <div style={{ fontSize: "6pt", letterSpacing: "0.08em", textTransform: "uppercase", color: "#444" }}>
+        <div style={{ borderBottom: "0.4mm solid #000", paddingBottom: "1.5mm" }}>
+          <div style={{ fontSize: "5.5pt", letterSpacing: "0.08em", textTransform: "uppercase", color: "#444" }}>
             Estik · Computador
           </div>
-          <div style={{ fontSize: "13pt", fontWeight: 700, lineHeight: 1.15, wordBreak: "break-word" }}>{pc.name}</div>
+          <div style={{ fontSize: "11pt", fontWeight: 700, lineHeight: 1.15, wordBreak: "break-word" }}>{pc.name}</div>
         </div>
 
-        <dl style={{ marginTop: "3mm", display: "grid", gap: "2.5mm" }}>
+        <dl style={{ marginTop: "2mm", display: "grid", gap: "1.5mm" }}>
           <div>
-            <dt style={{ fontSize: "6.5pt", textTransform: "uppercase", color: "#444" }}>Processador</dt>
-            <dd style={{ fontSize: "11pt", fontWeight: 600, lineHeight: 1.2, wordBreak: "break-word" }}>{pc.cpu || "—"}</dd>
+            <dt style={{ fontSize: "5.5pt", textTransform: "uppercase", color: "#444" }}>Processador</dt>
+            <dd style={{ fontSize: "9.5pt", fontWeight: 600, lineHeight: 1.2, wordBreak: "break-word" }}>{pc.cpu || "—"}</dd>
           </div>
           <div>
-            <dt style={{ fontSize: "6.5pt", textTransform: "uppercase", color: "#444" }}>Memória RAM</dt>
-            <dd style={{ fontSize: "11pt", fontWeight: 600, lineHeight: 1.2, wordBreak: "break-word" }}>{pc.ram || "—"}</dd>
+            <dt style={{ fontSize: "5.5pt", textTransform: "uppercase", color: "#444" }}>Memória RAM</dt>
+            <dd style={{ fontSize: "9.5pt", fontWeight: 600, lineHeight: 1.2, wordBreak: "break-word" }}>{pc.ram || "—"}</dd>
           </div>
           <div>
-            <dt style={{ fontSize: "6.5pt", textTransform: "uppercase", color: "#444" }}>Sistema</dt>
-            <dd style={{ fontSize: "11pt", fontWeight: 600, lineHeight: 1.2, wordBreak: "break-word" }}>{osLabel[pc.os] ?? pc.os ?? "—"}</dd>
+            <dt style={{ fontSize: "5.5pt", textTransform: "uppercase", color: "#444" }}>Sistema</dt>
+            <dd style={{ fontSize: "9.5pt", fontWeight: 600, lineHeight: 1.2, wordBreak: "break-word" }}>{osLabel[pc.os] ?? pc.os ?? "—"}</dd>
           </div>
         </dl>
 
         {/* parte de baixo: QR code empurrado para o rodapé */}
-        <div className="mt-auto flex flex-col items-center" style={{ gap: "2mm" }}>
-          <QRCodeSVG value={url} level="M" marginSize={0} style={{ width: "46mm", height: "46mm" }} />
-          <div style={{ fontSize: "6.5pt", color: "#444", textAlign: "center" }}>Escaneie para abrir no Estik</div>
+        <div className="mt-auto flex flex-col items-center" style={{ gap: "1.5mm" }}>
+          <QRCodeSVG value={url} level="M" marginSize={0} style={{ width: "36mm", height: "36mm" }} />
+          <div style={{ fontSize: "5.5pt", color: "#444", textAlign: "center" }}>Escaneie para abrir no Estik</div>
         </div>
       </div>
     </div>
