@@ -1,5 +1,6 @@
 import { forwardRef } from "react";
 import clsx from "clsx";
+import { Link, type LinkProps } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
@@ -24,6 +25,31 @@ const sizes: Record<Size, string> = {
   md: "h-10 px-4 text-sm gap-2",
 };
 
+const base =
+  "inline-flex items-center justify-center rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
+
+/** Classes do botão, para usar em links com cara de botão. */
+export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
+  return clsx(base, variants[variant], sizes[size], className);
+}
+
+/** Link com visual de botão (evita <button> dentro de <a>, que é HTML inválido). */
+export function LinkButton({
+  variant,
+  size,
+  icon,
+  className,
+  children,
+  ...rest
+}: LinkProps & { variant?: Variant; size?: Size; icon?: React.ReactNode }) {
+  return (
+    <Link className={buttonClass(variant, size, className)} {...rest}>
+      {icon}
+      {children}
+    </Link>
+  );
+}
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = "primary", size = "md", loading, icon, className, children, disabled, ...rest },
   ref,
@@ -32,8 +58,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       className={clsx(
-        "inline-flex items-center justify-center rounded-lg font-medium transition-colors",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
+        base,
         "disabled:cursor-not-allowed disabled:opacity-60",
         variants[variant],
         sizes[size],

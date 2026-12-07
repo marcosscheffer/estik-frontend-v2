@@ -6,7 +6,7 @@ import { z } from "zod";
 import { MailCheck } from "lucide-react";
 import { authService } from "@/services/auth";
 import { getFieldErrors } from "@/lib/errors";
-import { Button, ErrorState, Input } from "@/components/ui";
+import { Button, ErrorState, Input, LinkButton } from "@/components/ui";
 import { AuthShell } from "./AuthShell";
 
 const schema = z.object({
@@ -50,9 +50,9 @@ export function ForgotPasswordPage() {
           Não chegou? Olhe a caixa de spam. Você pode pedir de novo daqui a pouco, mas só o link mais recente funciona.
         </p>
         <div className="mt-6 flex flex-col gap-2">
-          <Link to="/login">
-            <Button className="w-full">Voltar para o login</Button>
-          </Link>
+          <LinkButton to="/login" className="w-full">
+            Voltar para o login
+          </LinkButton>
           <Button variant="ghost" className="w-full" onClick={() => setSentTo(null)}>
             Usar outro e-mail
           </Button>

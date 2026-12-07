@@ -12,8 +12,9 @@ export const IMPLIED: Partial<Record<Permission, Permission[]>> = {
   TICKET_WORK: ["TICKET_OPEN"],
   TICKET_SUPERVISOR: ["TICKET_OPEN", "TICKET_WORK"],
   TICKET_MANAGE: ["TICKET_OPEN", "TICKET_WORK", "TICKET_SUPERVISOR"],
-  STOCK_MANAGE: ["STOCK_READ"],
-  COMPUTER_MANAGE: ["COMPUTER_READ"],
+  // quem movimenta estoque ou cadastra PC precisa escolher unidade e departamento
+  STOCK_MANAGE: ["STOCK_READ", "FACILITY_MANAGE"],
+  COMPUTER_MANAGE: ["COMPUTER_READ", "FACILITY_MANAGE"],
   SOLUTION_WORK: ["SOLUTION_READ"],
   SOLUTION_MANAGE: ["SOLUTION_READ", "SOLUTION_WORK"],
   // perfil de sistema = acesso total
@@ -88,7 +89,7 @@ export const PERMISSION_GROUPS: { title: string; items: PermissionItem[] }[] = [
       {
         value: "STOCK_MANAGE",
         label: "Gerenciar estoque",
-        hint: "Tudo de Ver estoque, e também registra entrada, saída, ajuste e transferência e cria, edita e apaga itens e categorias.",
+        hint: "Tudo de Ver estoque, e também registra entrada, saída, ajuste e transferência e cria, edita e apaga itens e categorias. Inclui Unidades e departamentos.",
       },
     ],
   },
@@ -103,7 +104,7 @@ export const PERMISSION_GROUPS: { title: string; items: PermissionItem[] }[] = [
       {
         value: "COMPUTER_MANAGE",
         label: "Gerenciar computadores",
-        hint: "Tudo de Ver computadores, e também cadastra, edita, move e apaga computadores e o histórico deles.",
+        hint: "Tudo de Ver computadores, e também cadastra, edita, move e apaga computadores e o histórico deles. Inclui Unidades e departamentos.",
       },
     ],
   },

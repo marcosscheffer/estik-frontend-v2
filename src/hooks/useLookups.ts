@@ -19,12 +19,13 @@ export function useFacilityOptions(enabled = true) {
   });
 }
 
-export function useDepartamentOptions(facilityId?: string) {
+export function useDepartamentOptions(facilityId?: string, enabled = true) {
   return useQuery({
     queryKey: ["lookup", "departaments", facilityId ?? "all"],
     queryFn: () => departamentsService.list({ facilityId, size: LOOKUP_SIZE }),
     select: (d) => d.items.map((x) => ({ value: x.id, label: `${x.name} (${x.code})` })),
     staleTime,
+    enabled,
   });
 }
 

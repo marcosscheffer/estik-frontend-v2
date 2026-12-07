@@ -22,7 +22,7 @@ export function MovementsPage() {
   // só quem pode alterar vê os botões de criar/editar (o backend também bloqueia)
   const { can } = useAuth();
   const canWrite = can(access.stockWrite);
-  const { filters, page, setFilter, setPage } = useFilters({ facilityId: "", departamentId: "", type: "" });
+  const { filters, page, setFilter, setFilters, setPage } = useFilters({ facilityId: "", departamentId: "", type: "" });
   const [selected, setSelected] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -57,8 +57,8 @@ export function MovementsPage() {
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-800 p-4">
           <Select className="w-full sm:w-48" options={toOptions(movementLabel)} placeholder="Todos os tipos" value={filters.type} onChange={(e) => setFilter("type", e.target.value)} />
-          <FacilitySelect className="w-full sm:w-52" placeholder="Todas as unidades" value={filters.facilityId} onChange={(e) => { setFilter("facilityId", e.target.value); setFilter("departamentId", ""); }} />
-          <DepartamentSelect className="w-full sm:w-60" placeholder="Todos os departamentos" facilityId={filters.facilityId} value={filters.departamentId} onChange={(e) => setFilter("departamentId", e.target.value)} />
+          <FacilitySelect filter className="w-full sm:w-52" placeholder="Todas as unidades" value={filters.facilityId} onChange={(e) => setFilters({ facilityId: e.target.value, departamentId: "" })} />
+          <DepartamentSelect filter className="w-full sm:w-60" placeholder="Todos os departamentos" facilityId={filters.facilityId} value={filters.departamentId} onChange={(e) => setFilter("departamentId", e.target.value)} />
           {hasFilters && (
             <Button variant="ghost" icon={<FilterX className="size-4" />} onClick={clearFilters}>
               Limpar

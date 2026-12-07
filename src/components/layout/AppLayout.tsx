@@ -29,6 +29,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { access, type Need } from "@/lib/permissions";
 import { prettyRole } from "@/hooks/useRoles";
 import { accentFor } from "@/lib/accents";
+import { APP_VERSION, APP_VERSION_LABEL } from "@/lib/version";
 import { NotificationBell } from "./NotificationBell";
 
 interface NavItem {
@@ -231,6 +232,9 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </div>
         );
       })}
+      <p className="mt-auto px-3 pt-6 text-xs text-slate-600" title={`Versão ${APP_VERSION}`}>
+        estik · {APP_VERSION_LABEL}
+      </p>
     </nav>
   );
 }
@@ -280,7 +284,7 @@ export function AppLayout() {
           >
             <UserCircle className="size-6 text-slate-400" />
             <span className="hidden text-left leading-tight sm:block">
-              <span className="block font-medium text-slate-200">{claims?.username}</span>
+              <span className="block font-medium text-slate-200">{me?.username ?? claims?.username}</span>
               {me?.role && <span className="block text-xs text-slate-500">{prettyRole(me.role.name)}</span>}
             </span>
           </NavLink>

@@ -29,6 +29,26 @@ export function useFilters<T extends Record<string, string>>(defaults: T) {
     [setParams],
   );
 
+  // Troca vários filtros numa navegação só. Chamar setFilter duas vezes seguidas
+  // no mesmo evento não funciona: as duas leem o mesmo "prev" e a segunda apaga a primeira.
+  const setFilters = useCallback(
+    (values: Partial<Record<keyof T, string>>) => {
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          for (const [key, value] of Object.entries(values) as [string, string | undefined][]) {
+            if (value) next.set(key, value);
+            else next.delete(key);
+          }
+          next.delete("page");
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setParams],
+  );
+
   const setPage = useCallback(
     (p: number) =>
       setParams((prev) => {
@@ -42,5 +62,5 @@ export function useFilters<T extends Record<string, string>>(defaults: T) {
 
   const reset = useCallback(() => setParams({}, { replace: true }), [setParams]);
 
-  return { filters, page, setFilter, setPage, reset };
+  return { filters, page, setFilter, setFilters, setPage, reset };
 }

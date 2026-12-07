@@ -6,7 +6,7 @@ import { z } from "zod";
 import { CheckCircle2 } from "lucide-react";
 import { authService } from "@/services/auth";
 import { getFieldErrors } from "@/lib/errors";
-import { Button, ErrorState, Input, PasswordInput } from "@/components/ui";
+import { Button, ErrorState, Input, PasswordInput, LinkButton } from "@/components/ui";
 import { AuthShell } from "./AuthShell";
 
 const schema = z
@@ -50,9 +50,9 @@ export function RegisterPage() {
           Sua conta foi criada e está <strong>inativa</strong>: aguarde ativação por um administrador (ele também define sua
           unidade e área). Depois é só fazer login.
         </div>
-        <Link to="/login" className="mt-6 block">
-          <Button className="w-full">Ir para o login</Button>
-        </Link>
+        <LinkButton to="/login" className="mt-6 w-full">
+          Ir para o login
+        </LinkButton>
       </AuthShell>
     );
   }
@@ -62,7 +62,7 @@ export function RegisterPage() {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {!!error && <ErrorState error={error} />}
         <Input label="Usuário" autoComplete="username" {...register("username")} error={errors.username?.message} />
-        <Input label="E-mail" type="email" {...register("email")} error={errors.email?.message} />
+        <Input label="E-mail" type="email" autoComplete="email" hint="Usado para recuperar a senha." {...register("email")} error={errors.email?.message} />
         <PasswordInput label="Senha" autoComplete="new-password" {...register("password")} error={errors.password?.message} />
         <PasswordInput label="Confirmar senha" autoComplete="new-password" {...register("confirm")} error={errors.confirm?.message} />
         <Button type="submit" className="w-full" loading={isSubmitting}>

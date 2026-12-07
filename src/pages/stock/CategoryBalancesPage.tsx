@@ -46,7 +46,7 @@ export function CategoryBalancesPage() {
   const [itemForm, setItemForm] = useState<{ id?: string } | null>(null);
   const [editingCategory, setEditingCategory] = useState(false);
   const [deleting, setDeleting] = useState<{ kind: "item" | "category"; id: string; name: string } | null>(null);
-  const { filters, setFilter } = useFilters({ facilityId: "", departamentId: "" });
+  const { filters, setFilter, setFilters } = useFilters({ facilityId: "", departamentId: "" });
   const [, setParams] = useSearchParams();
   const [view, setView] = useViewMode("category-balances");
   const [selected, setSelected] = useState<ItemTotal | null>(null);
@@ -84,15 +84,15 @@ export function CategoryBalancesPage() {
     }),
   });
 
-  // mínimo da categoria vem do /by-category (buscando pelo nome)
+  // o mínimo vem no GET /categories/{id}; o /by-category só entra se o backend não mandar o campo
   const summary = useQuery({
     queryKey: ["stock", "by-category", { name: category.data?.name, size: 100 }],
     queryFn: () => stockService.byCategory({ name: category.data!.name, size: 100 }),
-    enabled: !!category.data,
+    enabled: !!category.data && category.data.minimum == null,
   });
   // o valor do servidor ganha (muda quando edita a categoria aqui); o da navegação só cobre o carregamento
   const fromServer = summary.data?.items.find((c) => c.id === categoryId);
-  const minimum = fromServer ? fromServer.minimum : nav.minimum;
+  const minimum = category.data?.minimum ?? (fromServer ? fromServer.minimum : nav.minimum);
 
   const rows: ItemTotal[] | undefined = useMemo(() => {
     if (!items.data) return undefined;
@@ -236,8 +236,8 @@ export function CategoryBalancesPage() {
       )}
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-800 p-4">
-          <FacilitySelect className="w-full sm:w-52" placeholder="Todas as unidades" value={filters.facilityId} onChange={(e) => { setFilter("facilityId", e.target.value); setFilter("departamentId", ""); }} />
-          <DepartamentSelect className="w-full sm:w-60" placeholder="Todos os departamentos" facilityId={filters.facilityId} value={filters.departamentId} onChange={(e) => setFilter("departamentId", e.target.value)} />
+          <FacilitySelect filter className="w-full sm:w-52" placeholder="Todas as unidades" value={filters.facilityId} onChange={(e) => setFilters({ facilityId: e.target.value, departamentId: "" })} />
+          <DepartamentSelect filter className="w-full sm:w-60" placeholder="Todos os departamentos" facilityId={filters.facilityId} value={filters.departamentId} onChange={(e) => setFilter("departamentId", e.target.value)} />
           {hasFilters && (
             <Button variant="ghost" icon={<FilterX className="size-4" />} onClick={clearFilters}>
               Limpar

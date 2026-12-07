@@ -9,7 +9,7 @@ import { notificationsService } from "@/services/notifications";
 import { access } from "@/lib/permissions";
 import { accents, type AccentName } from "@/lib/accents";
 import { statusLabel } from "@/lib/labels";
-import { Card, CardGrid, CardHeader, EmptyState } from "@/components/ui";
+import { Card, CardGrid, CardHeader, EmptyState, LinkButton } from "@/components/ui";
 import { TicketCard } from "./tickets/TicketCard";
 import { TicketsByMonthChart } from "./dashboard/TicketsByMonthChart";
 import type { TicketStatus } from "@/types/api";
@@ -85,7 +85,7 @@ function Stat({
 }
 
 export function DashboardPage() {
-  const { claims, can } = useAuth();
+  const { claims, me: meUser, can } = useAuth();
   const me = claims!.sub;
   const isStaff = can(access.receiveTickets);
   const canForward = can(access.forwardTickets);
@@ -105,8 +105,10 @@ export function DashboardPage() {
     queryFn: () => ticketsService.list({ page: 0, size: 6 }),
     enabled: isStaff,
   });
-  // abertos = ainda não encaminhados (fila de triagem, todas as áreas)
-  const triageQuery = { status: "OPEN" as const, size: 1 };
+  // abertos = ainda não encaminhados. Mesmo filtro da aba "Para triagem": quem só supervisiona
+  // conta os da área dele (sem isso o backend soma também os chamados que a pessoa abriu em outras áreas)
+  const supervisorArea = !can("TICKET_MANAGE") ? claims?.specializationId : undefined;
+  const triageQuery = { status: "OPEN" as const, specializationId: supervisorArea, size: 1 };
   const triage = useQuery({
     queryKey: ["tickets", "list", triageQuery],
     queryFn: () => ticketsService.list(triageQuery),
@@ -170,15 +172,14 @@ export function DashboardPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-100">Olá, {claims?.username}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-100">Olá, {meUser?.username ?? claims?.username}</h1>
           <p className="mt-1 text-sm text-slate-500">Um resumo do que está acontecendo.</p>
         </div>
-        {canOpen && <Link
-          to="/tickets?new=1"
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-500"
-        >
-          <Plus className="size-4" /> Abrir chamado
-        </Link>}
+        {canOpen && (
+          <LinkButton to="/tickets?new=1" icon={<Plus className="size-4" />}>
+            Abrir chamado
+          </LinkButton>
+        )}
       </div>
 
       {hasTickets && <section>

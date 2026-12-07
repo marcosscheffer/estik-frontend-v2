@@ -7,7 +7,7 @@ import { CheckCircle2, LinkIcon } from "lucide-react";
 import { authService } from "@/services/auth";
 import { useAuth } from "@/contexts/AuthContext";
 import { getFieldErrors } from "@/lib/errors";
-import { Button, ErrorState, PasswordInput } from "@/components/ui";
+import { Button, ErrorState, PasswordInput, LinkButton } from "@/components/ui";
 import { AuthShell } from "./AuthShell";
 
 // Mesmas regras do ResetPasswordRequest no backend (@Size(min = 8, max = 72): o BCrypt só usa 72 bytes).
@@ -61,9 +61,9 @@ export function ResetPasswordPage() {
           <CheckCircle2 className="mb-2 size-6" />
           Sua senha foi trocada. Por segurança, todas as sessões abertas da sua conta foram encerradas.
         </div>
-        <Link to="/login" className="mt-6 block">
-          <Button className="w-full">Ir para o login</Button>
-        </Link>
+        <LinkButton to="/login" className="mt-6 w-full">
+          Ir para o login
+        </LinkButton>
       </AuthShell>
     );
   }
@@ -75,9 +75,9 @@ export function ResetPasswordPage() {
           <LinkIcon className="mb-2 size-6" />
           Abra o link exatamente como veio no e-mail. Se ele foi cortado ou já venceu, peça um novo.
         </div>
-        <Link to="/forgot-password" className="mt-6 block">
-          <Button className="w-full">Pedir novo link</Button>
-        </Link>
+        <LinkButton to="/forgot-password" className="mt-6 w-full">
+          Pedir novo link
+        </LinkButton>
       </AuthShell>
     );
   }

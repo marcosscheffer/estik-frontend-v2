@@ -39,8 +39,11 @@ export function TicketsPage() {
   const canForward = can(access.forwardTickets);
   const receiver = can(access.receiveTickets);
   const canOpen = can(access.openTickets);
-  // só quem gerencia (TICKET_MANAGE) escolhe a área; supervisor para baixo fica preso na área dele (vem no token)
+  // só quem gerencia (TICKET_MANAGE) escolhe a área. O supervisor fica preso na área dele (vem no token)
+  // nas abas "Todos" e "Para triagem". Nas abas pessoais (meus, encaminhados, em atendimento) não trava:
+  // um chamado de outra área pode ter sido encaminhado para a pessoa e sumiria da lista.
   const canPickArea = can("TICKET_MANAGE");
+  const isSupervisor = !canPickArea && can("TICKET_SUPERVISOR");
   const myArea = claims?.specializationId;
 
   const { filters, page, setFilter, setPage } = useFilters({
@@ -76,14 +79,15 @@ export function TicketsPage() {
   const urlScope = SCOPES.includes(filters.scope as Scope) ? (filters.scope as Scope) : undefined;
   // sem escopo (ou um que o papel não tem): staff cai em "Todos", usuário em "Meus chamados"
   const scope: Scope = urlScope && tabs.some((t) => t.key === urlScope) ? urlScope : isStaff ? "all" : "mine";
+  const areaLocked = isSupervisor && !!myArea && (scope === "all" || scope === "triage");
+  const canFilterFacility = can(access.facilities);
 
   const query: TicketFilters = {
     title: filters.title || undefined,
     status: scope === "triage" ? "OPEN" : (filters.status as TicketStatus) || undefined,
     priority: (filters.priority as TicketPriority) || undefined,
-    // "Meus chamados" não trava a área: a pessoa pode ter aberto chamado para outra área
-    specializationId: canPickArea ? filters.specializationId || undefined : scope === "mine" ? undefined : myArea,
-    facilityId: filters.facilityId || undefined,
+    specializationId: canPickArea ? filters.specializationId || undefined : areaLocked ? myArea : undefined,
+    facilityId: (canFilterFacility && filters.facilityId) || undefined,
     ...(scope === "mine" ? { requesterId: me } : {}),
     ...(scope === "forwarded" ? { forwardedId: me } : {}),
     ...(scope === "assigned" ? { assigneeId: me } : {}),
@@ -100,7 +104,7 @@ export function TicketsPage() {
   // total só na aba aberta (vem da própria busca; contar as outras exigiria mais requisições)
   const tabsWithCount = tabs.map((t) => (t.key === scope && data ? { ...t, count: data.totalItems } : t));
 
-  const hasFilters = !!(filters.title || filters.priority || (canPickArea && filters.specializationId) || filters.facilityId || (scope !== "triage" && filters.status));
+  const hasFilters = !!(filters.title || filters.priority || (canPickArea && filters.specializationId) || (canFilterFacility && filters.facilityId) || (scope !== "triage" && filters.status));
   const clearFilters = () => {
     const next = new URLSearchParams();
     if (filters.scope) next.set("scope", filters.scope);
@@ -176,8 +180,7 @@ export function TicketsPage() {
           {canPickArea ? (
             <SpecializationSelect className="w-full sm:w-44" placeholder="Todas as áreas" value={filters.specializationId} onChange={(e) => setFilter("specializationId", e.target.value)} />
           ) : (
-            myArea &&
-            scope !== "mine" && (
+            areaLocked && (
               <SpecializationSelect
                 className="w-full sm:w-44"
                 value={myArea}
@@ -186,7 +189,10 @@ export function TicketsPage() {
               />
             )
           )}
-          <FacilitySelect className="w-full sm:w-48" placeholder="Todas as unidades" value={filters.facilityId} onChange={(e) => setFilter("facilityId", e.target.value)} />
+          {/* GET /facilities pede FACILITY_MANAGE: sem ela a lista viria vazia */}
+          {canFilterFacility && (
+            <FacilitySelect className="w-full sm:w-48" placeholder="Todas as unidades" value={filters.facilityId} onChange={(e) => setFilter("facilityId", e.target.value)} />
+          )}
           {hasFilters && (
             <Button variant="ghost" icon={<FilterX className="size-4" />} onClick={clearFilters}>
               Limpar

@@ -1,9 +1,11 @@
-import { Boxes, ClipboardList, Monitor, Ticket } from "lucide-react";
+import { BookOpenCheck, Boxes, ClipboardList, Monitor, Ticket } from "lucide-react";
+import { APP_VERSION, APP_VERSION_LABEL } from "@/lib/version";
 
 const features = [
   { icon: Ticket, title: "Chamados", text: "Abra, encaminhe e acompanhe com chat em tempo real." },
   { icon: Monitor, title: "Inventário", text: "Computadores por unidade e departamento, com histórico." },
   { icon: Boxes, title: "Estoque", text: "Saldos, entradas, saídas e alerta de estoque mínimo." },
+  { icon: BookOpenCheck, title: "Banco de soluções", text: "Problemas já resolvidos e como resolver, por área." },
 ];
 
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
@@ -34,7 +36,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
             ))}
           </ul>
         </div>
-        <p className="text-sm text-slate-500">estik · v1</p>
+        <p className="text-sm text-slate-500" title={`Versão ${APP_VERSION}`}>estik · {APP_VERSION_LABEL}</p>
       </div>
       <div className="flex flex-1 items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm">
@@ -48,6 +50,8 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
           <h1 className="text-2xl font-semibold tracking-tight text-slate-100">{title}</h1>
           <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
           <div className="mt-8">{children}</div>
+          {/* no celular o rodapé da esquerda some: a versão aparece aqui */}
+          <p className="mt-10 text-center text-xs text-slate-600 lg:hidden">estik · {APP_VERSION_LABEL}</p>
         </div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-// Tipos espelhando os schemas do OpenAPI do estik-API (v1).
+// Tipos espelhando os schemas do OpenAPI do estik-API (v2).
 
 export type UUID = string;
 export type ISODate = string;
@@ -380,7 +380,7 @@ export interface CategorySummaryResponse {
 }
 export interface CategoryResponse extends CategorySummaryResponse {
   description?: string;
-  /** estoque mínimo da categoria (o backend ainda não devolve aqui; vem no /stock/balances/by-category) */
+  /** estoque mínimo da categoria */
   minimum?: number | null;
 }
 export interface CategoryRequest {

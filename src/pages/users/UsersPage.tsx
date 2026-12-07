@@ -36,7 +36,7 @@ export function UsersPage() {
           <div className="w-full min-w-56 flex-1">
             <SearchInput value={filters.username} onChange={(v) => setFilter("username", v)} placeholder="Buscar por usuário" />
           </div>
-          <FacilitySelect className="w-full sm:w-52" placeholder="Todas as unidades" value={filters.facilityId} onChange={(e) => setFilter("facilityId", e.target.value)} />
+          <FacilitySelect filter className="w-full sm:w-52" placeholder="Todas as unidades" value={filters.facilityId} onChange={(e) => setFilter("facilityId", e.target.value)} />
           {canListRoles && (
             <Select
               className="w-full sm:w-44"

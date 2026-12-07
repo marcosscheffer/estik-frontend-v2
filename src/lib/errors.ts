@@ -13,10 +13,6 @@ export function getErrorMessage(error: unknown, fallback = "Algo deu errado"): s
     }
     const status = error.response.status;
     const url = error.config?.url ?? "";
-    if (status === 403 && !data?.message && error.config?.method === "post" && url.startsWith("/stock/movements")) {
-      // o matcher "/stock/" do SecurityConfig não cobre /stock/movements/**, então cai no ADMINISTRATOR
-      return "O backend ainda só libera movimentar estoque para administradores.";
-    }
     if (status === 403 && !data?.message) {
       return "Você não tem permissão para fazer isso.";
     }
@@ -31,8 +27,8 @@ export function getErrorMessage(error: unknown, fallback = "Algo deu errado"): s
     if (status === 409 && error.config?.method === "delete" && /^\/items\//.test(url)) {
       return "O item já tem saldo ou movimentações e não pode ser apagado.";
     }
-    // assign/function/deactivate no próprio usuário
-    if (status === 409 && /^\/users\/[^/]+\/(assign|function|deactivate)$/.test(url)) {
+    // trocar o perfil ou desativar a própria conta
+    if (status === 409 && /^\/users\/[^/]+\/(assign|deactivate)$/.test(url)) {
       return "Você não pode alterar o próprio papel ou status.";
     }
     // banco de soluções: editar é só do autor; apagar é do autor ou de SOLUTION_MANAGE

@@ -274,7 +274,8 @@ export function TicketDetailPage() {
           ticket={ticket}
           me={me}
           fill
-          supervise={can(access.superviseChats)}
+          // lê a conversa sem participar: TICKET_MANAGE em qualquer área, supervisor só na área dele
+          supervise={can("TICKET_MANAGE") || (can("TICKET_SUPERVISOR") && !!myArea && myArea === ticketArea)}
           events={history.data?.items}
           className="order-2 h-[70vh] min-h-[420px] lg:sticky lg:top-20 lg:h-[calc(100vh-7.5rem)] lg:min-h-[520px]"
         />

@@ -40,7 +40,7 @@ export function ComputersPage() {
     window.open(`/computers/fichas?ids=${[...selected].join(",")}`, "_blank");
   };
   const [view, setView] = useViewMode("computers");
-  const { filters, page, setFilter, setPage } = useFilters({ name: "", facilityId: "", departamentId: "" });
+  const { filters, page, setFilter, setFilters, setPage } = useFilters({ name: "", facilityId: "", departamentId: "" });
 
   const [, setParams] = useSearchParams();
   const hasFilters = !!(filters.name || filters.facilityId || filters.departamentId);
@@ -115,16 +115,13 @@ export function ComputersPage() {
           <div className="w-full min-w-56 flex-1">
             <SearchInput value={filters.name} onChange={(v) => setFilter("name", v)} placeholder="Buscar por nome ou patrimônio" />
           </div>
-          <FacilitySelect
+          <FacilitySelect filter
             className="w-full sm:w-52"
             placeholder="Todas as unidades"
             value={filters.facilityId}
-            onChange={(e) => {
-              setFilter("facilityId", e.target.value);
-              setFilter("departamentId", "");
-            }}
+            onChange={(e) => setFilters({ facilityId: e.target.value, departamentId: "" })}
           />
-          <DepartamentSelect
+          <DepartamentSelect filter
             className="w-full sm:w-60"
             placeholder="Todos os departamentos"
             facilityId={filters.facilityId}

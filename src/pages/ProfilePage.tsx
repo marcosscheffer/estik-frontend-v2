@@ -36,7 +36,7 @@ export function ProfilePage() {
       <Card className="max-w-xl">
         <CardHeader
           title="Dados da conta"
-          description="Se mudar o usuário, o nome no topo só atualiza no próximo login (ele vem do token)."
+          description="Se mudar o usuário, use o novo nome no próximo login."
         />
         <form onSubmit={handleSubmit((d) => save.mutate(d))} className="space-y-4 p-5">
           <Input label="Usuário" {...register("username")} error={errors.username?.message} />

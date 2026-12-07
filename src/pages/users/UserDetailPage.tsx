@@ -29,7 +29,8 @@ export function UserDetailPage() {
   const facility = useQuery({
     queryKey: ["facilities", "detail", user?.facilityId],
     queryFn: () => facilitiesService.get(user!.facilityId!),
-    enabled: !!user?.facilityId,
+    // GET /facilities/{id} pede FACILITY_MANAGE; sem ela mostra só "definida"
+    enabled: !!user?.facilityId && can(access.facilities),
   });
 
   const [role, setRole] = useState("");
@@ -134,7 +135,7 @@ export function UserDetailPage() {
               { label: "Perfil", value: <Badge tone="violet">{prettyRole(user.role?.name)}</Badge> },
               { label: "Área", value: user.specialization ? <Badge>{user.specialization.name}</Badge> : <Badge tone="gray">Sem área</Badge> },
               { label: "Situação", value: <Badge tone={user.active ? "green" : "amber"}>{user.active ? "Ativo" : "Inativo"}</Badge> },
-              { label: "Unidade", value: !user.facilityId ? <Badge tone="amber">Sem unidade</Badge> : facility.data ? `${facility.data.name} (${facility.data.code})` : "—" },
+              { label: "Unidade", value: !user.facilityId ? <Badge tone="amber">Sem unidade</Badge> : facility.data ? `${facility.data.name} (${facility.data.code})` : can(access.facilities) ? "—" : "Definida" },
               { label: "Criado em", value: formatDateTime(user.createdAt) },
             ]}
           />

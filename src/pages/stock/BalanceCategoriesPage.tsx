@@ -49,7 +49,7 @@ export function BalanceCategoriesPage() {
   });
 
   const rows = onlyBelow ? data?.items.filter((c) => categoryState(c) === "below") : data?.items;
-  // leva o mínimo junto: o GET /categories/{id} ainda não devolve esse campo
+  // leva o mínimo junto para a página já abrir com ele, antes do GET /categories/{id} voltar
   const open = (c: StockCategoryResponse) =>
     navigate(`/stock/balances/category/${c.id}`, { state: { minimum: c.minimum ?? null, quantity: c.quantity ?? 0 } });
 

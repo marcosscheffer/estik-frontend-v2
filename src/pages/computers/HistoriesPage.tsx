@@ -37,7 +37,7 @@ export function HistoriesPage() {
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-800 p-4">
           <Select className="w-full sm:w-52" options={toOptions(directionLabel)} placeholder="Todas as direções" value={filters.direction} onChange={(e) => setFilter("direction", e.target.value)} />
-          <DepartamentSelect className="w-full sm:w-60" placeholder="Todos os departamentos" value={filters.departamentId} onChange={(e) => setFilter("departamentId", e.target.value)} />
+          <DepartamentSelect filter className="w-full sm:w-60" placeholder="Todos os departamentos" value={filters.departamentId} onChange={(e) => setFilter("departamentId", e.target.value)} />
           {hasFilters && (
             <Button variant="ghost" icon={<FilterX className="size-4" />} onClick={clearFilters}>
               Limpar

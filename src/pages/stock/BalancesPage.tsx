@@ -18,7 +18,7 @@ export function BalancesPage() {
   // só quem pode alterar vê os botões de criar/editar (o backend também bloqueia)
   const { can } = useAuth();
   const canWrite = can(access.stockWrite);
-  const { filters, page, setFilter, setPage } = useFilters({ facilityId: "", departamentId: "", itemId: "" });
+  const { filters, page, setFilter, setFilters, setPage } = useFilters({ facilityId: "", departamentId: "", itemId: "" });
   const [selected, setSelected] = useState<StockBalanceSummaryResponse | null>(null);
   const [view, setView] = useViewMode("balances");
   const [movement, setMovement] = useState<{ open: boolean; from?: StockBalanceSummaryResponse }>({ open: false });
@@ -71,8 +71,8 @@ export function BalancesPage() {
       />
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-800 p-4">
-          <FacilitySelect className="w-full sm:w-52" placeholder="Todas as unidades" value={filters.facilityId} onChange={(e) => { setFilter("facilityId", e.target.value); setFilter("departamentId", ""); }} />
-          <DepartamentSelect className="w-full sm:w-60" placeholder="Todos os departamentos" facilityId={filters.facilityId} value={filters.departamentId} onChange={(e) => setFilter("departamentId", e.target.value)} />
+          <FacilitySelect filter className="w-full sm:w-52" placeholder="Todas as unidades" value={filters.facilityId} onChange={(e) => setFilters({ facilityId: e.target.value, departamentId: "" })} />
+          <DepartamentSelect filter className="w-full sm:w-60" placeholder="Todos os departamentos" facilityId={filters.facilityId} value={filters.departamentId} onChange={(e) => setFilter("departamentId", e.target.value)} />
           <ItemSelect className="w-full sm:w-56" placeholder="Todos os itens" value={filters.itemId} onChange={(e) => setFilter("itemId", e.target.value)} />
           {hasFilters && (
             <Button variant="ghost" icon={<FilterX className="size-4" />} onClick={clearFilters}>
