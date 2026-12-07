@@ -79,6 +79,14 @@ export interface RegisterRequest {
   /** Opcional: a unidade é definida pelo administrador ao ativar a conta. */
   facilityId?: UUID;
 }
+export interface ForgotPasswordRequest {
+  email: string;
+}
+export interface ResetPasswordRequest {
+  /** Token cru que veio no link do e-mail (?token=...). */
+  token: string;
+  newPassword: string;
+}
 export interface TokenResponse {
   accessToken: string;
   refreshToken: string;

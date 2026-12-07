@@ -47,6 +47,11 @@ export function LoginPage() {
           {...register("password")}
           error={errors.password?.message}
         />
+        <div className="-mt-2 text-right">
+          <Link to="/forgot-password" className="text-sm text-brand-400 hover:text-brand-300">
+            Esqueci minha senha
+          </Link>
+        </div>
         <Button type="submit" className="w-full" loading={isSubmitting}>
           Entrar
         </Button>

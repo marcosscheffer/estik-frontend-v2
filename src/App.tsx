@@ -4,6 +4,8 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { GuestRoute, ProtectedRoute, PermissionRoute } from "@/components/layout/RouteGuards";
 import { LoginPage } from "@/pages/auth/LoginPage";
 import { RegisterPage } from "@/pages/auth/RegisterPage";
+import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage";
+import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { TicketsPage } from "@/pages/tickets/TicketsPage";
 import { TicketDetailPage } from "@/pages/tickets/TicketDetailPage";
@@ -40,7 +42,10 @@ export default function App() {
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       </Route>
+      {/* fora do GuestRoute: o link do e-mail precisa abrir mesmo se alguém estiver logado neste navegador */}
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       <Route element={<ProtectedRoute />}>
         {/* ficha de impressão do computador: fora do AppLayout para sair sem menu na folha */}

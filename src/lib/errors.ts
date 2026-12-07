@@ -47,8 +47,12 @@ export function getErrorMessage(error: unknown, fallback = "Algo deu errado"): s
       return "Sua conta ainda está inativa. Aguarde a ativação por um administrador.";
     }
     if (url === "/auth/login" && status === 404) return "Usuário não encontrado.";
+    if (url === "/auth/reset-password" && status === 400 && !data?.fields) {
+      return "Este link é inválido, já foi usado ou venceu. Peça um novo em \"Esqueci minha senha\".";
+    }
+    if (url === "/auth/forgot-password" && status === 429) return "Muitos pedidos seguidos. Espere alguns minutos e tente de novo.";
     if (url === "/auth/login" && status === 401) return "Usuário ou senha incorretos.";
-    if (status === 502 && !data?.message) return "Erro inesperado no servidor. Tente de novo em instantes.";
+    if ((status === 500 || status === 502) && !data?.message) return "Erro inesperado no servidor. Tente de novo em instantes.";
     return data?.message || data?.error || fallback;
   }
   if (error instanceof Error) return error.message;
