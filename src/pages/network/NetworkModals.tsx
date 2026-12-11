@@ -117,7 +117,7 @@ const connectSchema = z
     equipament: z.string().trim(),
     ip: required("Informe o IP").regex(IP_RE, "IP inválido (ex.: 192.168.0.10)"),
     mac: required("Informe o MAC").regex(MAC_RE, "MAC inválido (ex.: AA:BB:CC:DD:EE:FF)"),
-    point: required("Informe o ponto de rede"),
+    point: z.string().trim(),
     ramal: z.string().trim(),
     /* dispositivo e porta: já vêm preenchidos quando o modal abre a partir de uma porta do dispositivo */
     // optional: o RHF devolve undefined para select desabilitado (dispositivo sem porta livre)
@@ -303,7 +303,7 @@ export function ConnectPortModal({
           : { equipament: d.equipament }),
       ip: d.ip,
       mac: d.mac.toUpperCase(),
-      point: d.point,
+      point: d.point || undefined,
       ramal: d.ramal || undefined,
     });
   };
@@ -450,7 +450,13 @@ export function ConnectPortModal({
           error={errors.mac?.message}
           hint="Pode usar : ou -"
         />
-        <Input label="Ponto de rede" placeholder="P-12" {...register("point")} error={errors.point?.message} />
+        <Input
+          label="Ponto de rede (opcional)"
+          placeholder="P-12"
+          {...register("point")}
+          error={errors.point?.message}
+          hint="Etiqueta da tomada na parede. Deixe vazio se o cabo vai direto ao rack."
+        />
         <Input label="Ramal (opcional)" placeholder="2031" {...register("ramal")} error={errors.ramal?.message} />
       </form>
     </Modal>
@@ -589,7 +595,7 @@ function InterfaceDetails({ data, linkComputer, onNavigate }: { data: NetworkInt
           },
           { label: "IP", value: <span className="font-mono">{data.ip}</span> },
           { label: "MAC", value: data.mac ? <span className="font-mono">{data.mac}</span> : "—" },
-          { label: "Ponto de rede", value: data.point },
+          { label: "Ponto de rede", value: data.point || "—" },
           { label: "Ramal", value: data.ramal || "—" },
           { label: "Dispositivo", value: sw?.name ?? "—" },
           { label: "Porta", value: data.networkDevicePort?.port ?? "—" },

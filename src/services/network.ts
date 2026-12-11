@@ -39,7 +39,8 @@ export interface NetworkInterfaceSummary {
   linkedDevice: NetworkDeviceSummary | null;
   ip: string;
   mac: string;
-  point: string;
+  /** Etiqueta da tomada na parede; null quando o cabo vai direto ao rack. */
+  point: string | null;
   ramal: string | null;
   /** Número da porta no dispositivo (sempre preenchido na busca de interfaces). */
   port: number | null;
@@ -76,7 +77,7 @@ export interface NetworkInterface {
   equipament: string;
   ramal: string | null;
   mac: string | null;
-  point: string;
+  point: string | null;
   ip: string;
   networkDevicePort: NetworkDevicePortSummary | null;
   createdAt: ISODate;
@@ -100,7 +101,8 @@ export interface CreateInterfaceRequest {
   ramal?: string;
   /** Aceita AA:BB:CC:DD:EE:FF ou AA-BB-CC-DD-EE-FF (o backend salva com ":"). */
   mac: string;
-  point: string;
+  /** Opcional: omitido quando o cabo vai direto ao rack. */
+  point?: string;
   ip: string;
 }
 

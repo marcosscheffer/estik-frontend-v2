@@ -141,7 +141,7 @@ export function InterfacesPage() {
               { header: "Porta", cell: (i) => <span className="font-mono tabular-nums">{i.port ?? "—"}</span> },
               { header: "IP", cell: (i) => <span className="font-mono">{i.ip}</span> },
               { header: "MAC", cell: (i) => <span className="font-mono text-slate-400">{i.mac}</span> },
-              { header: "Ponto", cell: (i) => i.point },
+              { header: "Ponto", cell: (i) => i.point || "—" },
               { header: "Ramal", cell: (i) => i.ramal || "—" },
               { header: "Unidade", cell: (i) => <span className="text-slate-400">{i.networkDevice?.facility?.name ?? "—"}</span> },
             ]}

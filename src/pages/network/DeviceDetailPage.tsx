@@ -190,7 +190,7 @@ export function DeviceDetailPage() {
             },
             { header: "IP", cell: (p) => <Mono value={p.networkInterface!.ip} /> },
             { header: "MAC", cell: (p) => <Mono value={p.networkInterface!.mac} /> },
-            { header: "Ponto", cell: (p) => p.networkInterface!.point },
+            { header: "Ponto", cell: (p) => p.networkInterface!.point || "—" },
             { header: "Ramal", cell: (p) => p.networkInterface!.ramal || "—" },
           ]}
         />

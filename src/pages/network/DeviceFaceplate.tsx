@@ -1,5 +1,7 @@
 import clsx from "clsx";
 import { Router } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import type { NetworkDevice, NetworkDevicePort } from "@/services/network";
 
 /** Legenda do painel: livre, em uso ou com outro dispositivo ligado. */
@@ -15,6 +17,16 @@ const JACK_TOP = "polygon(0 28%, 28% 28%, 28% 0, 72% 0, 72% 28%, 100% 28%, 100% 
 /** Até esse número de portas o painel usa uma fileira só; acima disso, duas. */
 const SINGLE_ROW_MAX = 24;
 const JACK_BOTTOM ="polygon(0 0, 100% 0, 100% 72%, 72% 72%, 72% 100%, 28% 100%, 28% 72%, 0 72%)";
+/** Até esse número de portas tudo fica numa sequência só (sem quebrar linha); acima disso os blocos quebram. */
+const NO_WRAP_MAX = 48;
+// largura da porta (px): encolhe até o mínimo pra caber numa linha; abaixo disso rola na horizontal
+const JACK_MAX = 28;
+const JACK_MIN = 20;
+// espaçamentos fixos usados no cálculo da largura (precisam bater com as classes abaixo)
+const PORT_PAD = 4; // p-0.5 do botão, dos dois lados
+const COL_GAP = 4; // gap-1 entre portas do mesmo grupo
+const GROUP_PAD = 12; // px-1.5 do grupo
+const GROUP_GAP = 12; // gap-x-3 entre grupos
 
 interface PortProps {
   number: number;
@@ -30,6 +42,27 @@ function Port({ number, port, bottom, selected, onClick }: PortProps) {
   const linked = port?.networkInterface?.linkedDevice ?? null;
   const used = !!name;
 
+  // a dica vai pro body (position: fixed) pra não ser cortada pela rolagem horizontal do painel
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [tip, setTip] = useState<CSSProperties | null>(null);
+  const showTip = () => {
+    const r = buttonRef.current?.getBoundingClientRect();
+    if (!r || !port) return;
+    const half = 112; // metade do max-w-56
+    const left = Math.min(Math.max(r.left + r.width / 2, half + 8), window.innerWidth - half - 8);
+    setTip(bottom ? { left, top: r.bottom + 6 } : { left, bottom: window.innerHeight - r.top + 6 });
+  };
+  const hideTip = () => setTip(null);
+  useEffect(() => {
+    if (!tip) return;
+    window.addEventListener("scroll", hideTip, true);
+    window.addEventListener("resize", hideTip);
+    return () => {
+      window.removeEventListener("scroll", hideTip, true);
+      window.removeEventListener("resize", hideTip);
+    };
+  }, [tip]);
+
   // LED + número ficam do lado de fora da fileira (em cima das portas de cima, embaixo das de baixo)
   const label = (
     <div className="flex h-3 items-center justify-center gap-1">
@@ -37,14 +70,21 @@ function Port({ number, port, bottom, selected, onClick }: PortProps) {
         aria-hidden
         className={clsx("size-1.5 rounded-full", linked ? "bg-sky-400" : used ? "bg-emerald-400" : "bg-slate-950 ring-1 ring-white/5")}
       />
-      <span className="font-mono text-[9px] leading-none tabular-nums text-slate-400">{number}</span>
+      <span className="font-mono text-[10px] leading-none tabular-nums text-slate-400">{number}</span>
     </div>
   );
 
   return (
-    <div className={clsx("group relative flex flex-col items-center gap-1", !port && "opacity-40")}>
+    <div
+      className={clsx("group relative flex flex-col items-center gap-1", !port && "opacity-40")}
+      onMouseEnter={showTip}
+      onMouseLeave={hideTip}
+      onFocus={showTip}
+      onBlur={hideTip}
+    >
       {!bottom && label}
       <button
+        ref={buttonRef}
         type="button"
         onClick={onClick}
         disabled={!onClick}
@@ -58,9 +98,9 @@ function Port({ number, port, bottom, selected, onClick }: PortProps) {
       >
         <span
           aria-hidden
-          style={{ clipPath: bottom ? JACK_BOTTOM : JACK_TOP }}
+          style={{ clipPath: bottom ? JACK_BOTTOM : JACK_TOP, width: `var(--jack, ${JACK_MAX}px)` }}
           className={clsx(
-            "block h-6 w-7 transition-[filter,background-color]",
+            "block aspect-7/6 transition-[filter,background-color]",
             linked
               ? "bg-sky-500 shadow-[inset_0_-3px_0_rgba(0,0,0,0.22)]"
               : used
@@ -80,14 +120,12 @@ function Port({ number, port, bottom, selected, onClick }: PortProps) {
       </button>
       {bottom && label}
 
-      {/* dica ao passar o mouse */}
-      {port && (
+      {/* dica ao passar o mouse / focar */}
+      {port && tip && createPortal(
         <div
           role="tooltip"
-          className={clsx(
-            "pointer-events-none absolute left-1/2 z-20 hidden w-max max-w-56 -translate-x-1/2 rounded-lg bg-slate-950 px-3 py-2 text-left text-xs shadow-xl ring-1 ring-white/10 group-hover:block group-focus-within:block",
-            bottom ? "top-full mt-1.5" : "bottom-full mb-1.5",
-          )}
+          style={tip}
+          className="pointer-events-none fixed z-50 w-max max-w-56 -translate-x-1/2 rounded-lg bg-slate-950 px-3 py-2 text-left text-xs shadow-xl ring-1 ring-white/10"
         >
           <p className="font-medium text-slate-100">
             Porta {number}
@@ -106,7 +144,8 @@ function Port({ number, port, bottom, selected, onClick }: PortProps) {
           ) : (
             <p className="mt-0.5 text-slate-400">Livre{onClick ? " · clique para conectar" : ""}</p>
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
@@ -153,6 +192,16 @@ export function DeviceFaceplate({ device: sw, selectedPortId, onPortClick, canCo
   const blocks: (typeof columns)[] = [];
   for (let i = 0; i < columns.length; i += 6) blocks.push(columns.slice(i, i + 6));
 
+  // até 48 portas: tudo numa linha só. A largura da porta é calculada a partir da largura do painel
+  // (container query): encolhe de 28px até 20px; se nem assim couber, o painel rola na horizontal.
+  const noWrap = total <= NO_WRAP_MAX;
+  const sizes = singleRow ? groups.map((g) => g.length) : blocks.map((b) => b.length);
+  const cols = sizes.reduce((a, b) => a + b, 0);
+  const fixed = cols * PORT_PAD + sizes.reduce((a, n) => a + (n - 1) * COL_GAP + GROUP_PAD, 0) + Math.max(sizes.length - 1, 0) * GROUP_GAP;
+  const portsStyle = noWrap && cols > 0
+    ? ({ containerType: "inline-size", "--jack": `clamp(${JACK_MIN}px, calc((100cqw - ${fixed}px) / ${cols}), ${JACK_MAX}px)` } as CSSProperties)
+    : undefined;
+
   const renderPort = (n: number, bottom: boolean) => {
     const port = byNumber.get(n);
     const iface = port?.networkInterface;
@@ -188,18 +237,21 @@ export function DeviceFaceplate({ device: sw, selectedPortId, onPortClick, canCo
         </div>
 
         {/* portas */}
-        <div className="flex flex-wrap gap-x-5 gap-y-4">
+        <div
+          style={portsStyle}
+          className={clsx("flex min-w-0 flex-1 gap-x-3", noWrap ? "flex-nowrap overflow-x-auto pb-1" : "flex-wrap gap-y-4")}
+        >
           {groups.map((group) => (
-            <div key={group[0]} className="flex gap-1 rounded-md bg-slate-950/40 px-1.5 py-1.5 ring-1 ring-white/5">
+            <div key={group[0]} className="flex shrink-0 gap-1 rounded-md bg-slate-950/40 px-1.5 py-1.5 ring-1 ring-white/5 ring-inset">
               {group.map((n) => renderPort(n, false))}
             </div>
           ))}
           {blocks.map((block, i) => (
-            <div key={i} className="flex gap-1 rounded-md bg-slate-950/40 px-1.5 py-1.5 ring-1 ring-white/5">
+            <div key={i} className="flex shrink-0 gap-1 rounded-md bg-slate-950/40 px-1.5 py-1.5 ring-1 ring-white/5 ring-inset">
               {block.map(([top, bottom]) => (
                 <div key={top} className="flex flex-col gap-1">
                   {renderPort(top, false)}
-                  {bottom != null ? renderPort(bottom, true) : <div className="h-11 w-8" />}
+                  {bottom != null && renderPort(bottom, true)}
                 </div>
               ))}
             </div>

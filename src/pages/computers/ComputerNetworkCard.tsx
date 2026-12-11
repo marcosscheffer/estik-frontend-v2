@@ -108,7 +108,7 @@ export function ComputerNetworkCard({
               { label: "Porta", value: <span className="font-mono tabular-nums">{i.port ?? "—"}</span> },
               { label: "IP", value: <span className="font-mono">{i.ip}</span> },
               { label: "MAC", value: <span className="font-mono">{i.mac}</span> },
-              { label: "Ponto de rede", value: i.point },
+              { label: "Ponto de rede", value: i.point || "—" },
               { label: "Ramal", value: i.ramal || "—" },
               { label: "Unidade", value: sw?.facility?.name ?? "—" },
             ]}
