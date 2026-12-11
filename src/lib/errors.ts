@@ -32,11 +32,7 @@ export function getErrorMessage(error: unknown, fallback = "Algo deu errado"): s
       return "O dispositivo ainda tem equipamentos ligados ou está ligado na porta de outro dispositivo. Desconecte antes de apagar.";
     }
     if (status === 409 && url === "/networks/interfaces") {
-      // a porta ocupada vem da regra do use case; o resto é a constraint UNIQUE do linked_device_id
-      if (data?.message === "This port is already in use") {
-        return "Essa porta já está em uso. Recarregue a página para ver quem está nela.";
-      }
-      return "Esse dispositivo já está ligado em outra porta. Desconecte de lá antes.";
+      return interfaceConflictMessage(data?.message);
     }
     if (status === 400 && url === "/networks/interfaces" && data?.message === "Equipament is required") {
       return "Escolha um computador ou dispositivo, ou informe o nome do equipamento.";
@@ -85,4 +81,31 @@ export function getFieldErrors(error: unknown): Record<string, string> {
 
 export function getStatus(error: unknown): number | undefined {
   return error instanceof AxiosError ? error.response?.status : undefined;
+}
+
+/*
+ * POST /networks/interfaces: o 409 vem da regra do use case (porta ocupada) ou de qualquer
+ * DataIntegrityViolationException (o GlobalExceptionHandler devolve 409 para todas, com a mensagem
+ * do Postgres). Os nomes de coluna/constraint não mudam com o idioma do banco, então decide por eles.
+ */
+function interfaceConflictMessage(message: string | undefined): string {
+  const msg = message ?? "";
+  if (msg === "This port is already in use" || /network_(device|switch)_port_id/.test(msg)) {
+    return "Essa porta já está em uso. Recarregue a página para ver quem está nela.";
+  }
+  if (/linked_device_id_key/.test(msg)) {
+    return "Esse dispositivo já está ligado em outra porta. Desconecte de lá antes.";
+  }
+  if (/chk_interface_computer_or_device/.test(msg)) {
+    return "Escolha um computador ou um dispositivo, não os dois.";
+  }
+  if (/ck_network_interfaces_mac/.test(msg)) return "MAC inválido. Use o formato AA:BB:CC:DD:EE:FF.";
+  if (/ck_network_interfaces_ip/.test(msg)) return "IP inválido (ex.: 192.168.0.10).";
+  // NOT NULL: "null value in column "point"..." / "o valor nulo na coluna "point"..."
+  const notNull = /(null value in column|valor nulo na coluna) "(\w+)"/.exec(msg);
+  if (notNull) {
+    const labels: Record<string, string> = { point: "Ponto de rede", ramal: "Ramal", mac: "MAC", ip: "IP", equipament: "Equipamento" };
+    return `${labels[notNull[2]] ?? notNull[2]} é obrigatório no servidor. Preencha o campo e tente de novo.`;
+  }
+  return msg ? `Não foi possível conectar: ${msg.length > 200 ? `${msg.slice(0, 200)}…` : msg}` : "Não foi possível conectar o equipamento.";
 }

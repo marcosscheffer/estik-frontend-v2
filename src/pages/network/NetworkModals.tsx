@@ -301,8 +301,9 @@ export function ConnectPortModal({
         : d.mode === "device"
           ? { linkedDeviceId: d.linkedDeviceId }
           : { equipament: d.equipament }),
-      ip: d.ip,
-      mac: d.mac.toUpperCase(),
+      ip: d.ip.trim(),
+      // mesmo formato da CHECK do banco: AA:BB:CC:DD:EE:FF
+      mac: d.mac.trim().toUpperCase().replace(/-/g, ":"),
       point: d.point || undefined,
       ramal: d.ramal || undefined,
     });
