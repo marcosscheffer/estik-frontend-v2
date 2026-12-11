@@ -19,7 +19,7 @@ import {
   type NetworkSwitchPort,
 } from "@/services/network";
 import { formatDateTime } from "@/lib/format";
-import { Button, ConfirmDialog, DetailList, ErrorState, Input, Modal, PageLoader, Tabs, buttonClass } from "@/components/ui";
+import { Button, ConfirmDialog, DetailList, ErrorState, Input, Modal, PageLoader, Select, Tabs, buttonClass } from "@/components/ui";
 import { FacilitySelect } from "@/components/LookupSelects";
 
 const required = (msg: string) => z.string().trim().min(1, msg);
@@ -118,22 +118,32 @@ const connectSchema = z
     mac: required("Informe o MAC").regex(MAC_RE, "MAC inválido (ex.: AA:BB:CC:DD:EE:FF)"),
     point: required("Informe o ponto de rede"),
     ramal: z.string().trim(),
+    /* switch e porta: já vêm preenchidos quando o modal abre a partir de uma porta do switch */
+    // optional: o RHF devolve undefined para select desabilitado (switch sem porta livre)
+    switchId: z.string().optional(),
+    portId: z.string().optional(),
   })
   .superRefine((d, ctx) => {
     if (d.mode === "computer" && !d.computerId) ctx.addIssue({ code: "custom", path: ["computerId"], message: "Escolha o computador" });
     if (d.mode === "equipament" && !d.equipament) ctx.addIssue({ code: "custom", path: ["equipament"], message: "Informe o equipamento" });
+    if (!d.switchId) ctx.addIssue({ code: "custom", path: ["switchId"], message: "Escolha o switch" });
+    else if (!d.portId) ctx.addIssue({ code: "custom", path: ["portId"], message: "Escolha uma porta livre" });
   });
 type ConnectData = z.infer<typeof connectSchema>;
+type PickedComputer = { id: string; name: string };
 
 /** Busca de computador para ligar na porta (GET /computers?name=). */
 function ComputerPicker({
   value,
   onChange,
   error,
+  locked,
 }: {
-  value: { id: string; name: string } | null;
-  onChange: (c: { id: string; name: string } | null) => void;
+  value: PickedComputer | null;
+  onChange: (c: PickedComputer | null) => void;
   error?: string;
+  /** computador fixo (modal aberto pela página do computador): sem botão de trocar */
+  locked?: boolean;
 }) {
   const [text, setText] = useState("");
   const q = useDebounce(text.trim());
@@ -148,9 +158,9 @@ function ComputerPicker({
       <div className="flex items-center gap-3 rounded-lg bg-emerald-500/10 px-3 py-2 ring-1 ring-inset ring-emerald-500/30">
         <Monitor className="size-4 text-emerald-300" />
         <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-100">{value.name}</span>
-        <button type="button" onClick={() => onChange(null)} className="rounded p-1 text-slate-400 hover:bg-white/5 hover:text-slate-100" aria-label="Trocar computador">
+        {!locked && <button type="button" onClick={() => onChange(null)} className="rounded p-1 text-slate-400 hover:bg-white/5 hover:text-slate-100" aria-label="Trocar computador">
           <X className="size-4" />
-        </button>
+        </button>}
       </div>
     );
   }
@@ -192,42 +202,83 @@ function ComputerPicker({
   );
 }
 
+/**
+ * Conecta um equipamento numa porta livre. Dois jeitos de abrir:
+ * - pelo switch: `sw` + `port` já escolhidos, escolhe-se o equipamento;
+ * - pelo computador: `computer` fixo, escolhe-se aqui o switch (da unidade do PC, se informada) e a porta livre.
+ */
 export function ConnectPortModal({
   open,
   onClose,
   sw,
   port,
+  computer: fixedComputer,
+  facilityId,
 }: {
   open: boolean;
   onClose: () => void;
-  sw: NetworkSwitch;
-  port: NetworkSwitchPort | null;
+  sw?: NetworkSwitch;
+  port?: NetworkSwitchPort | null;
+  computer?: PickedComputer;
+  /** unidade do computador: a lista de switches começa filtrada por ela */
+  facilityId?: string;
 }) {
   const canListComputers = useAuth().can(access.computers);
-  const [computer, setComputer] = useState<{ id: string; name: string } | null>(null);
+  const pickPort = !sw;
+  const [computer, setComputer] = useState<PickedComputer | null>(null);
+  const [allFacilities, setAllFacilities] = useState(false);
   const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<ConnectData>({
     resolver: zodResolver(connectSchema),
   });
   const mode = watch("mode");
+  const switchId = watch("switchId");
+  const portId = watch("portId");
 
+  const fixedId = fixedComputer?.id;
+  const fixedName = fixedComputer?.name;
   useEffect(() => {
     if (open) {
-      setComputer(null);
-      reset({ mode: canListComputers ? "computer" : "equipament", computerId: "", equipament: "", ip: "", mac: "", point: "", ramal: "" });
+      setComputer(fixedId ? { id: fixedId, name: fixedName ?? "" } : null);
+      setAllFacilities(false);
+      reset({
+        mode: fixedId || canListComputers ? "computer" : "equipament",
+        computerId: fixedId ?? "",
+        equipament: "",
+        ip: "",
+        mac: "",
+        point: "",
+        ramal: "",
+        switchId: sw?.id ?? "",
+        portId: port?.id ?? "",
+      });
     }
-  }, [open, reset, canListComputers]);
+  }, [open, reset, canListComputers, fixedId, fixedName, sw?.id, port?.id]);
+
+  // só quando o switch é escolhido aqui dentro
+  const switchFilter = { facilityId: allFacilities ? undefined : facilityId, size: 100 };
+  const switches = useQuery({
+    queryKey: ["network", "switches", "list", switchFilter],
+    queryFn: () => switchesService.list(switchFilter),
+    enabled: open && pickPort,
+  });
+  const chosen = useQuery({
+    queryKey: ["network", "switch", switchId],
+    queryFn: () => switchesService.get(switchId!),
+    enabled: open && pickPort && !!switchId,
+  });
+  const freePorts = (chosen.data?.ports ?? []).filter((p) => !p.networkInterface).sort((a, b) => a.port - b.port);
+  const portNumber = port?.port ?? freePorts.find((p) => p.id === portId)?.port;
 
   const save = useApiMutation({
     mutationFn: interfacesService.create,
     invalidate: [["network"]],
-    success: (i) => `${i.equipament} conectado na porta ${port?.port}`,
+    success: (i) => `${i.equipament} conectado na porta ${i.networkSwitchPort?.port ?? portNumber ?? ""}`,
     onSuccess: onClose,
   });
 
   const submit = (d: ConnectData) => {
-    if (!port) return;
     save.mutate({
-      networkSwitchPortId: port.id,
+      networkSwitchPortId: d.portId!,
       ...(d.mode === "computer" ? { computerId: d.computerId } : { equipament: d.equipament }),
       ip: d.ip,
       mac: d.mac.toUpperCase(),
@@ -241,8 +292,8 @@ export function ConnectPortModal({
       open={open}
       onClose={onClose}
       size="lg"
-      title={`Conectar na porta ${port?.port ?? ""}`}
-      description={`${sw.name}${sw.facility ? ` · ${sw.facility.name}` : ""}`}
+      title={sw ? `Conectar na porta ${port?.port ?? ""}` : fixedComputer ? `Conectar ${fixedComputer.name}` : "Conectar equipamento"}
+      description={sw ? `${sw.name}${sw.facility ? ` · ${sw.facility.name}` : ""}` : "Escolha o switch e uma porta livre."}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
@@ -251,21 +302,73 @@ export function ConnectPortModal({
       }
     >
       <form id="port-connect" onSubmit={handleSubmit(submit)} className="grid gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          <Tabs
-            className="mb-0"
-            value={mode ?? "computer"}
-            onChange={(k) => setValue("mode", k, { shouldValidate: false })}
-            tabs={[
-              ...(canListComputers ? [{ key: "computer" as const, label: "Computador do inventário" }] : []),
-              { key: "equipament" as const, label: "Outro equipamento" },
-            ]}
-          />
-        </div>
+        {!fixedComputer && (
+          <div className="sm:col-span-2">
+            <Tabs
+              className="mb-0"
+              value={mode ?? "computer"}
+              onChange={(k) => setValue("mode", k, { shouldValidate: false })}
+              tabs={[
+                ...(canListComputers ? [{ key: "computer" as const, label: "Computador do inventário" }] : []),
+                { key: "equipament" as const, label: "Outro equipamento" },
+              ]}
+            />
+          </div>
+        )}
+        {pickPort && (
+          <>
+            <Select
+              key={switches.isLoading ? "loading" : "ready"}
+              label="Switch"
+              placeholder={switches.isLoading ? "Carregando..." : "Selecione o switch"}
+              options={(switches.data?.items ?? []).map((s) => ({
+                value: s.id,
+                label: facilityId && !allFacilities ? s.name : `${s.name}${s.facility ? ` · ${s.facility.name}` : ""}`,
+              }))}
+              {...register("switchId", { onChange: () => setValue("portId", "") })}
+              error={errors.switchId?.message}
+              hint={
+                switches.data && !switches.data.items.length
+                  ? facilityId && !allFacilities
+                    ? "Nenhum switch na unidade deste computador."
+                    : "Nenhum switch cadastrado."
+                  : undefined
+              }
+            />
+            <Select
+              key={`${switchId}-${chosen.isLoading ? "loading" : "ready"}`}
+              label="Porta livre"
+              disabled={!switchId || chosen.isLoading || !freePorts.length}
+              placeholder={
+                !switchId ? "Escolha o switch primeiro" : chosen.isLoading ? "Carregando..." : freePorts.length ? "Selecione a porta" : "Nenhuma porta livre"
+              }
+              options={freePorts.map((p) => ({ value: p.id, label: `Porta ${p.port}` }))}
+              {...register("portId")}
+              error={errors.portId?.message}
+              hint={chosen.data ? `${freePorts.length} de ${chosen.data.quantityPorts} portas livres` : undefined}
+            />
+            {facilityId && (
+              <label className="flex items-center gap-2 text-sm text-slate-400 sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={allFacilities}
+                  onChange={(e) => {
+                    setAllFacilities(e.target.checked);
+                    setValue("switchId", "");
+                    setValue("portId", "");
+                  }}
+                  className="size-4 rounded border-slate-600 bg-slate-900 text-brand-600 focus:ring-brand-600"
+                />
+                Mostrar switches de outras unidades
+              </label>
+            )}
+          </>
+        )}
         <div className="sm:col-span-2">
           {mode === "computer" ? (
             <ComputerPicker
               value={computer}
+              locked={!!fixedComputer}
               onChange={(c) => {
                 setComputer(c);
                 setValue("computerId", c?.id ?? "", { shouldValidate: !!c });

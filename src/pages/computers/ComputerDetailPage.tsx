@@ -11,6 +11,7 @@ import { osLabel, storageTypeLabel } from "@/lib/labels";
 import { Badge, Button, Card, CardHeader, ConfirmDialog, ErrorState, PageHeader, PageLoader } from "@/components/ui";
 import { EditComputerModal, MoveComputerModal } from "./ComputerModals";
 import { HistoryTimeline } from "./HistoryTimeline";
+import { ComputerNetworkCard } from "./ComputerNetworkCard";
 
 function Field({ label, title, children }: { label: string; title?: string; children: React.ReactNode }) {
   return (
@@ -73,8 +74,9 @@ export function ComputerDetailPage() {
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+      <div className="grid items-start gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+        <Card>
           {/* mesmo padrão do detalhe do chamado: seções com rótulo pequeno e pares rótulo/valor */}
           <section className="px-5 py-4">
             <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-slate-500">Hardware</h3>
@@ -115,6 +117,8 @@ export function ComputerDetailPage() {
             </Field>
           </dl>
         </Card>
+        {can(access.network) && <ComputerNetworkCard computer={pc} />}
+        </div>
         <Card>
           <CardHeader title="Histórico de serviços" />
           <HistoryTimeline rows={history.data?.items} loading={history.isLoading} hideComputer empty="Nenhum serviço registrado neste computador." />

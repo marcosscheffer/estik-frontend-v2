@@ -27,12 +27,21 @@ export interface NetworkSwitchSummary {
 }
 
 /**
- * NetworkInterfaceSummaryResponse. Dentro das portas do switch o networkSwitch vem null
- * (o mapper ignora), na busca de interfaces vem preenchido.
+ * NetworkInterfaceSummaryResponse. Na busca de interfaces (GET /networks/interfaces) vem tudo.
+ * Dentro das portas do switch (NetworkSwitchWebMapper) networkSwitch e port vêm null:
+ * o switch e a porta são o próprio registro onde a interface está.
  */
 export interface NetworkInterfaceSummary {
   id: UUID;
   equipament: string;
+  ip: string;
+  mac: string;
+  point: string;
+  ramal: string | null;
+  /** Número da porta no switch (sempre preenchido na busca de interfaces). */
+  port: number | null;
+  /** null = equipamento avulso (sem computador cadastrado). */
+  computer: NetworkComputer | null;
   networkSwitch: NetworkSwitchSummary | null;
 }
 
@@ -94,7 +103,16 @@ export interface SwitchFilters extends PageParams {
 
 export interface InterfaceFilters extends PageParams {
   equipament?: string;
+  /** Só as interfaces ligadas neste computador (normalmente 0 ou 1). */
+  computerId?: UUID;
+  /** Parte do IP (o back busca por "contém"). */
+  ip?: string;
+  /** Parte do MAC (o back busca por "contém", sem diferenciar maiúscula). */
+  mac?: string;
 }
+
+/** O banco guarda o MAC como AA:BB:CC:DD:EE:FF e o filtro do back não troca '-' por ':'. */
+export const normalizeMac = (mac: string) => mac.trim().toUpperCase().replace(/-/g, ":");
 
 export const switchesService = {
   list: (params: SwitchFilters) =>
@@ -110,7 +128,9 @@ export const switchesService = {
 export const interfacesService = {
   list: (params: InterfaceFilters) =>
     api
-      .get<PageResult<NetworkInterfaceSummary>>("/networks/interfaces", { params: cleanParams(params) })
+      .get<PageResult<NetworkInterfaceSummary>>("/networks/interfaces", {
+        params: cleanParams({ ...params, ip: params.ip?.trim(), mac: params.mac && normalizeMac(params.mac) }),
+      })
       .then((r) => r.data),
   get: (id: UUID) => api.get<NetworkInterface>(`/networks/interfaces/${id}`).then((r) => r.data),
   /** 409 se a porta já estiver em uso. */

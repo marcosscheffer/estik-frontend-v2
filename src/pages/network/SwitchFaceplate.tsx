@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { NetworkInterface, NetworkSwitch, NetworkSwitchPort } from "@/services/network";
+import type { NetworkSwitch, NetworkSwitchPort } from "@/services/network";
 
 /** Legenda do painel: só livre ou em uso. */
 export const portLegend = [
@@ -15,14 +15,14 @@ const JACK_BOTTOM = "polygon(0 0, 100% 0, 100% 72%, 72% 72%, 72% 100%, 28% 100%,
 interface PortProps {
   number: number;
   port?: NetworkSwitchPort;
-  detail?: NetworkInterface;
   bottom: boolean;
   selected: boolean;
   onClick?: () => void;
 }
 
-function Port({ number, port, detail, bottom, selected, onClick }: PortProps) {
+function Port({ number, port, bottom, selected, onClick }: PortProps) {
   const name = port?.networkInterface?.equipament;
+  const ip = port?.networkInterface?.ip;
   const used = !!name;
 
   // LED + número ficam do lado de fora da fileira (em cima das portas de cima, embaixo das de baixo)
@@ -78,11 +78,7 @@ function Port({ number, port, detail, bottom, selected, onClick }: PortProps) {
           {used ? (
             <>
               <p className="mt-0.5 truncate text-slate-300">{name}</p>
-              {detail ? (
-                <p className="font-mono text-slate-400">{detail.ip}</p>
-              ) : (
-                <p className="text-slate-500">Carregando…</p>
-              )}
+              {ip && <p className="font-mono text-slate-400">{ip}</p>}
             </>
           ) : (
             <p className="mt-0.5 text-slate-400">Livre{onClick ? " · clique para conectar" : ""}</p>
@@ -105,7 +101,6 @@ function RackEar({ side }: { side: "left" | "right" }) {
 
 interface FaceplateProps {
   sw: NetworkSwitch;
-  details: Map<string, NetworkInterface>;
   selectedPortId?: string;
   onPortClick: (port: NetworkSwitchPort) => void;
   /** sem permissão de gerenciar: porta livre não é clicável */
@@ -113,7 +108,7 @@ interface FaceplateProps {
 }
 
 /** Painel frontal do switch: chassi, LED de energia e portas RJ45 em duas fileiras. */
-export function SwitchFaceplate({ sw, details, selectedPortId, onPortClick, canConnectFree }: FaceplateProps) {
+export function SwitchFaceplate({ sw, selectedPortId, onPortClick, canConnectFree }: FaceplateProps) {
   const byNumber = new Map(sw.ports.map((p) => [p.port, p]));
   const total = Math.max(sw.quantityPorts, ...sw.ports.map((p) => p.port), 0);
 
@@ -133,7 +128,6 @@ export function SwitchFaceplate({ sw, details, selectedPortId, onPortClick, canC
         key={n}
         number={n}
         port={port}
-        detail={iface ? details.get(iface.id) : undefined}
         bottom={bottom}
         selected={!!port && port.id === selectedPortId}
         onClick={clickable ? () => onPortClick(port!) : undefined}

@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { Cable, EthernetPort, Monitor, Trash2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { access } from "@/lib/permissions";
 import { useApiMutation } from "@/hooks/useApiMutation";
-import { interfacesService, switchesService, type NetworkInterface, type NetworkSwitchPort } from "@/services/network";
+import { switchesService, type NetworkSwitchPort } from "@/services/network";
 import { formatDateTime } from "@/lib/format";
 import { Button, Card, CardHeader, ConfirmDialog, ErrorState, PageHeader, PageLoader, Table } from "@/components/ui";
 import { SwitchFaceplate, portLegend } from "./SwitchFaceplate";
@@ -29,17 +29,8 @@ export function SwitchDetailPage() {
   const ports = useMemo(() => [...(sw?.ports ?? [])].sort((a, b) => a.port - b.port), [sw]);
   const occupied = ports.filter((p) => p.networkInterface);
 
-  // O resumo da porta só traz o nome do equipamento. IP, MAC e se é computador vêm do detalhe
-  // de cada interface (GET /networks/interfaces/{id}), que fica no cache para o modal.
-  const detailQueries = useQueries({
-    queries: occupied.map((p) => ({
-      queryKey: ["network", "interface", p.networkInterface!.id],
-      queryFn: () => interfacesService.get(p.networkInterface!.id),
-      staleTime: 60_000,
-    })),
-  });
-  const details = new Map<string, NetworkInterface>();
-  detailQueries.forEach((q) => q.data && details.set(q.data.id, q.data));
+  // O resumo de cada porta já traz IP, MAC, ponto, ramal e o computador; o detalhe
+  // (GET /networks/interfaces/{id}) só é buscado pelo modal quando clica numa porta.
 
   const remove = useApiMutation({
     mutationFn: () => switchesService.remove(id),
@@ -58,7 +49,7 @@ export function SwitchDetailPage() {
   };
   const usedPct = sw.quantityPorts ? Math.round((occupied.length / sw.quantityPorts) * 100) : 0;
   const counts = {
-    computer: occupied.filter((p) => details.get(p.networkInterface!.id)?.computer).length,
+    computer: occupied.filter((p) => p.networkInterface!.computer).length,
     free: ports.length - occupied.length,
   };
 
@@ -101,7 +92,6 @@ export function SwitchDetailPage() {
         <div className="px-3 py-6 sm:px-5">
           <SwitchFaceplate
             sw={{ ...sw, ports }}
-            details={details}
             selectedPortId={selectedPortId}
             onPortClick={onPortClick}
             canConnectFree={canWrite}
@@ -129,20 +119,17 @@ export function SwitchDetailPage() {
             {
               header: "Equipamento",
               className: "sm:w-full sm:max-w-0",
-              cell: (p) => {
-                const d = details.get(p.networkInterface!.id);
-                return (
-                  <span className="flex min-w-0 items-center gap-2">
-                    {d?.computer ? <Monitor className="size-4 shrink-0 text-emerald-400" /> : <Cable className="size-4 shrink-0 text-sky-400" />}
-                    <span className="truncate font-medium text-slate-100" title={p.networkInterface!.equipament}>{p.networkInterface!.equipament}</span>
-                  </span>
-                );
-              },
+              cell: (p) => (
+                <span className="flex min-w-0 items-center gap-2">
+                  {p.networkInterface!.computer ? <Monitor className="size-4 shrink-0 text-emerald-400" /> : <Cable className="size-4 shrink-0 text-sky-400" />}
+                  <span className="truncate font-medium text-slate-100" title={p.networkInterface!.equipament}>{p.networkInterface!.equipament}</span>
+                </span>
+              ),
             },
-            { header: "IP", cell: (p) => <Mono value={details.get(p.networkInterface!.id)?.ip} /> },
-            { header: "MAC", cell: (p) => <Mono value={details.get(p.networkInterface!.id)?.mac} /> },
-            { header: "Ponto", cell: (p) => details.get(p.networkInterface!.id)?.point ?? "…" },
-            { header: "Ramal", cell: (p) => details.get(p.networkInterface!.id)?.ramal || "—" },
+            { header: "IP", cell: (p) => <Mono value={p.networkInterface!.ip} /> },
+            { header: "MAC", cell: (p) => <Mono value={p.networkInterface!.mac} /> },
+            { header: "Ponto", cell: (p) => p.networkInterface!.point },
+            { header: "Ramal", cell: (p) => p.networkInterface!.ramal || "—" },
           ]}
         />
       </Card>
@@ -188,5 +175,5 @@ function Stat({ label, value, icon: Icon, children }: { label: string; value: st
 }
 
 function Mono({ value }: { value?: string | null }) {
-  return value === undefined ? <span className="text-slate-500">…</span> : <span className="font-mono text-slate-300">{value || "—"}</span>;
+  return <span className="font-mono text-slate-300">{value || "—"}</span>;
 }
