@@ -14,7 +14,7 @@ const MAX_PER_COMPUTER = 5;
 let warnedIgnoredFilter = false;
 
 /**
- * Seção "Rede" do detalhe do computador: em qual porta de switch ele está ligado.
+ * Seção "Rede" do detalhe do computador: em qual porta de dispositivo ele está ligado.
  * Só aparece com NETWORK_READ (quem chama decide); conectar/desconectar pede NETWORK_MANAGE.
  */
 export function ComputerNetworkCard({
@@ -27,7 +27,7 @@ export function ComputerNetworkCard({
   const [toRemove, setToRemove] = useState<NetworkInterfaceSummary | null>(null);
 
   // GET /networks/interfaces?computerId= — normalmente 0 ou 1 interface por computador.
-  // O resumo já traz porta, switch, IP, MAC, ponto, ramal e o computador, então não precisa do detalhe.
+  // O resumo já traz porta, dispositivo, IP, MAC, ponto, ramal e o computador, então não precisa do detalhe.
   const filter = { computerId: computer.id, size: MAX_PER_COMPUTER };
   const list = useQuery({
     queryKey: ["network", "interfaces", "list", filter],
@@ -79,7 +79,7 @@ export function ComputerNetworkCard({
     );
   } else {
     body = matched.map((i, idx) => {
-      const sw = i.networkSwitch;
+      const sw = i.networkDevice;
       return (
         <section key={i.id} className={idx ? "border-t border-slate-800" : undefined}>
           <div className="flex items-center justify-between gap-3 px-5 pt-4">
@@ -96,9 +96,9 @@ export function ComputerNetworkCard({
           <DetailList
             items={[
               {
-                label: "Switch",
+                label: "Dispositivo",
                 value: sw ? (
-                  <Link to={`/network/switches/${sw.id}`} className="text-teal-300 hover:underline">
+                  <Link to={`/network/devices/${sw.id}`} className="text-teal-300 hover:underline">
                     {sw.name}
                   </Link>
                 ) : (
@@ -120,7 +120,7 @@ export function ComputerNetworkCard({
 
   return (
     <Card>
-      <CardHeader title="Rede" description="Porta de switch onde este computador está ligado." />
+      <CardHeader title="Rede" description="Porta de dispositivo de rede onde este computador está ligado." />
       {body}
 
       <ConnectPortModal
@@ -136,7 +136,7 @@ export function ComputerNetworkCard({
         message={
           <>
             <strong className="text-slate-200">{computer.name}</strong> sai da porta {toRemove?.port}
-            {toRemove?.networkSwitch ? ` do ${toRemove.networkSwitch.name}` : ""} e a porta fica
+            {toRemove?.networkDevice ? ` do ${toRemove.networkDevice.name}` : ""} e a porta fica
             livre. O registro da interface (IP, MAC, ponto) é apagado.
           </>
         }

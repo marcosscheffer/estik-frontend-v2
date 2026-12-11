@@ -17,6 +17,7 @@ import {
   Menu,
   Monitor,
   Network,
+  Workflow,
   Repeat,
   Settings,
   ShieldCheck,
@@ -86,7 +87,8 @@ const groups: NavGroup[] = [
     title: "Rede",
     icon: EthernetPort,
     items: [
-      { to: "/network/switches", label: "Switches", icon: Router, need: access.network },
+      { to: "/network/devices", label: "Dispositivos", icon: Router, need: access.network },
+      { to: "/network/topology", label: "Topologia", icon: Workflow, need: access.network },
       { to: "/network/interfaces", label: "Interfaces", icon: Cable, need: access.network },
     ],
   },

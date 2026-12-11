@@ -17,7 +17,7 @@ export const IMPLIED: Partial<Record<Permission, Permission[]>> = {
   COMPUTER_MANAGE: ["COMPUTER_READ", "FACILITY_MANAGE"],
   SOLUTION_WORK: ["SOLUTION_READ"],
   SOLUTION_MANAGE: ["SOLUTION_READ", "SOLUTION_WORK"],
-  // a rede filtra os switches por unidade (GET /facilities)
+  // a rede filtra os dispositivos por unidade (GET /facilities)
   NETWORK_READ: ["FACILITY_MANAGE"],
   NETWORK_MANAGE: ["NETWORK_READ", "FACILITY_MANAGE"],
   // perfil de sistema = acesso total
@@ -139,12 +139,12 @@ export const PERMISSION_GROUPS: { title: string; items: PermissionItem[] }[] = [
       {
         value: "NETWORK_READ",
         label: "Ver rede",
-        hint: "Vê os switches, as portas e as interfaces de rede. Não altera nada. Inclui Unidades e departamentos.",
+        hint: "Vê os dispositivos (MikroTik, switches...), as portas, a topologia e as interfaces de rede. Não altera nada. Inclui Unidades e departamentos.",
       },
       {
         value: "NETWORK_MANAGE",
         label: "Gerenciar rede",
-        hint: "Tudo de Ver rede, e também cria e apaga switches e liga e desliga equipamentos nas portas. Inclui Unidades e departamentos.",
+        hint: "Tudo de Ver rede, e também cria e apaga dispositivos e liga e desliga equipamentos nas portas. Inclui Unidades e departamentos.",
       },
     ],
   },

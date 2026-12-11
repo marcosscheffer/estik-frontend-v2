@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Cable, FilterX, Monitor, SearchX } from "lucide-react";
+import { Cable, FilterX, Monitor, Router, SearchX } from "lucide-react";
 import { useFilters } from "@/hooks/useFilters";
 import { interfacesService } from "@/services/network";
 import { Button, Card, EmptyState, ErrorState, PageHeader, Pagination, SearchInput, Select, Table } from "@/components/ui";
@@ -58,13 +58,13 @@ export function InterfacesPage() {
     <EmptyState
       icon={<Cable className="size-5" />}
       title="Nenhuma interface cadastrada"
-      message="As interfaces aparecem aqui quando um equipamento é conectado numa porta de switch."
+      message="As interfaces aparecem aqui quando um equipamento é conectado numa porta de dispositivo."
     />
   );
 
   return (
     <>
-      <PageHeader title="Interfaces" description="Todos os equipamentos ligados nos switches, com IP, MAC e ponto de rede." />
+      <PageHeader title="Interfaces" description="Todos os equipamentos ligados nos dispositivos de rede, com IP, MAC e ponto de rede." />
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-800 p-4">
           <Select
@@ -103,23 +103,36 @@ export function InterfacesPage() {
               {
                 header: "Equipamento",
                 className: "sm:w-full sm:max-w-0",
-                cell: (i) => (
-                  <span className="flex min-w-0 items-center gap-2">
-                    {i.computer ? <Monitor className="size-4 shrink-0 text-emerald-400" /> : <Cable className="size-4 shrink-0 text-sky-400" />}
-                    <span className="truncate font-medium text-slate-100" title={i.equipament}>{i.equipament}</span>
-                  </span>
-                ),
+                cell: (i) =>
+                  i.linkedDevice ? (
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Router className="size-4 shrink-0 text-sky-400" />
+                      <Link
+                        to={`/network/devices/${i.linkedDevice.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="truncate font-medium text-sky-300 hover:underline"
+                        title={`Dispositivo: ${i.linkedDevice.name}`}
+                      >
+                        {i.linkedDevice.name}
+                      </Link>
+                    </span>
+                  ) : (
+                    <span className="flex min-w-0 items-center gap-2">
+                      {i.computer ? <Monitor className="size-4 shrink-0 text-emerald-400" /> : <Cable className="size-4 shrink-0 text-slate-400" />}
+                      <span className="truncate font-medium text-slate-100" title={i.equipament}>{i.equipament}</span>
+                    </span>
+                  ),
               },
               {
-                header: "Switch",
+                header: "Dispositivo",
                 cell: (i) =>
-                  i.networkSwitch ? (
+                  i.networkDevice ? (
                     <Link
-                      to={`/network/switches/${i.networkSwitch.id}`}
+                      to={`/network/devices/${i.networkDevice.id}`}
                       onClick={(e) => e.stopPropagation()}
                       className="text-teal-300 hover:underline"
                     >
-                      {i.networkSwitch.name}
+                      {i.networkDevice.name}
                     </Link>
                   ) : (
                     "—"
@@ -130,7 +143,7 @@ export function InterfacesPage() {
               { header: "MAC", cell: (i) => <span className="font-mono text-slate-400">{i.mac}</span> },
               { header: "Ponto", cell: (i) => i.point },
               { header: "Ramal", cell: (i) => i.ramal || "—" },
-              { header: "Unidade", cell: (i) => <span className="text-slate-400">{i.networkSwitch?.facility?.name ?? "—"}</span> },
+              { header: "Unidade", cell: (i) => <span className="text-slate-400">{i.networkDevice?.facility?.name ?? "—"}</span> },
             ]}
           />
         )}

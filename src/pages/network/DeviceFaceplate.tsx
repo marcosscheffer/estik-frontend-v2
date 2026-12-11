@@ -1,20 +1,24 @@
 import clsx from "clsx";
-import type { NetworkSwitch, NetworkSwitchPort } from "@/services/network";
+import { Router } from "lucide-react";
+import type { NetworkDevice, NetworkDevicePort } from "@/services/network";
 
-/** Legenda do painel: só livre ou em uso. */
+/** Legenda do painel: livre, em uso ou com outro dispositivo ligado. */
 export const portLegend = [
   { label: "Livre", swatch: "bg-slate-600" },
   { label: "Em uso", swatch: "bg-emerald-500" },
+  { label: "Dispositivo", swatch: "bg-sky-500" },
 ];
 
 // formato estilizado de RJ45: retângulo com a aba da trava em cima (fileira de cima)
 // ou embaixo (fileira de baixo, espelhada como num switch de verdade)
 const JACK_TOP = "polygon(0 28%, 28% 28%, 28% 0, 72% 0, 72% 28%, 100% 28%, 100% 100%, 0 100%)";
-const JACK_BOTTOM = "polygon(0 0, 100% 0, 100% 72%, 72% 72%, 72% 100%, 28% 100%, 28% 72%, 0 72%)";
+/** Até esse número de portas o painel usa uma fileira só; acima disso, duas. */
+const SINGLE_ROW_MAX = 24;
+const JACK_BOTTOM ="polygon(0 0, 100% 0, 100% 72%, 72% 72%, 72% 100%, 28% 100%, 28% 72%, 0 72%)";
 
 interface PortProps {
   number: number;
-  port?: NetworkSwitchPort;
+  port?: NetworkDevicePort;
   bottom: boolean;
   selected: boolean;
   onClick?: () => void;
@@ -23,6 +27,7 @@ interface PortProps {
 function Port({ number, port, bottom, selected, onClick }: PortProps) {
   const name = port?.networkInterface?.equipament;
   const ip = port?.networkInterface?.ip;
+  const linked = port?.networkInterface?.linkedDevice ?? null;
   const used = !!name;
 
   // LED + número ficam do lado de fora da fileira (em cima das portas de cima, embaixo das de baixo)
@@ -30,7 +35,7 @@ function Port({ number, port, bottom, selected, onClick }: PortProps) {
     <div className="flex h-3 items-center justify-center gap-1">
       <span
         aria-hidden
-        className={clsx("size-1.5 rounded-full", used ? "bg-emerald-400" : "bg-slate-950 ring-1 ring-white/5")}
+        className={clsx("size-1.5 rounded-full", linked ? "bg-sky-400" : used ? "bg-emerald-400" : "bg-slate-950 ring-1 ring-white/5")}
       />
       <span className="font-mono text-[9px] leading-none tabular-nums text-slate-400">{number}</span>
     </div>
@@ -43,9 +48,9 @@ function Port({ number, port, bottom, selected, onClick }: PortProps) {
         type="button"
         onClick={onClick}
         disabled={!onClick}
-        aria-label={`Porta ${number} - ${used ? `em uso: ${name}` : "livre"}`}
+        aria-label={`Porta ${number} - ${linked ? `dispositivo: ${linked.name}` : used ? `em uso: ${name}` : "livre"}`}
         className={clsx(
-          "block rounded-sm p-0.5 transition",
+          "relative block rounded-sm p-0.5 transition",
           "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-400",
           onClick ? "cursor-pointer" : "cursor-default",
           selected && "ring-2 ring-brand-400",
@@ -56,12 +61,22 @@ function Port({ number, port, bottom, selected, onClick }: PortProps) {
           style={{ clipPath: bottom ? JACK_BOTTOM : JACK_TOP }}
           className={clsx(
             "block h-6 w-7 transition-[filter,background-color]",
-            used
-              ? "bg-emerald-500 shadow-[inset_0_-3px_0_rgba(0,0,0,0.22)]"
-              : "bg-slate-600 shadow-[inset_0_-3px_0_rgba(0,0,0,0.3)]",
+            linked
+              ? "bg-sky-500 shadow-[inset_0_-3px_0_rgba(0,0,0,0.22)]"
+              : used
+                ? "bg-emerald-500 shadow-[inset_0_-3px_0_rgba(0,0,0,0.22)]"
+                : "bg-slate-600 shadow-[inset_0_-3px_0_rgba(0,0,0,0.3)]",
             onClick && "group-hover:brightness-125",
           )}
         />
+        {/* uplink: outro dispositivo ligado aqui */}
+        {linked && (
+          <Router
+            aria-hidden
+            strokeWidth={2.5}
+            className={clsx("pointer-events-none absolute left-1/2 size-3 -translate-x-1/2 text-sky-950", bottom ? "top-1" : "bottom-1")}
+          />
+        )}
       </button>
       {bottom && label}
 
@@ -74,8 +89,16 @@ function Port({ number, port, bottom, selected, onClick }: PortProps) {
             bottom ? "top-full mt-1.5" : "bottom-full mb-1.5",
           )}
         >
-          <p className="font-medium text-slate-100">Porta {number}</p>
-          {used ? (
+          <p className="font-medium text-slate-100">
+            Porta {number}
+            {linked && <span className="text-sky-300"> → {linked.name}</span>}
+          </p>
+          {linked ? (
+            <p className="mt-0.5 text-slate-400">
+              Dispositivo{linked.facility ? ` · ${linked.facility.name}` : ""}
+              {onClick ? " · clique para abrir" : ""}
+            </p>
+          ) : used ? (
             <>
               <p className="mt-0.5 truncate text-slate-300">{name}</p>
               {ip && <p className="font-mono text-slate-400">{ip}</p>}
@@ -100,21 +123,32 @@ function RackEar({ side }: { side: "left" | "right" }) {
 }
 
 interface FaceplateProps {
-  sw: NetworkSwitch;
+  device: NetworkDevice;
   selectedPortId?: string;
-  onPortClick: (port: NetworkSwitchPort) => void;
+  onPortClick: (port: NetworkDevicePort) => void;
   /** sem permissão de gerenciar: porta livre não é clicável */
   canConnectFree: boolean;
 }
 
-/** Painel frontal do switch: chassi, LED de energia e portas RJ45 em duas fileiras. */
-export function SwitchFaceplate({ sw, selectedPortId, onPortClick, canConnectFree }: FaceplateProps) {
+/** Painel frontal do dispositivo: chassi, LED de energia e portas RJ45 (uma fileira até 24, duas acima disso). */
+export function DeviceFaceplate({ device: sw, selectedPortId, onPortClick, canConnectFree }: FaceplateProps) {
   const byNumber = new Map(sw.ports.map((p) => [p.port, p]));
   const total = Math.max(sw.quantityPorts, ...sw.ports.map((p) => p.port), 0);
 
-  // colunas: ímpar em cima, par embaixo (como nos switches de verdade)
+  // até 24 portas: uma fileira só, 1..N lado a lado
+  const singleRow = total <= SINGLE_ROW_MAX;
+  // grupos da fileira única: tudo junto até 8; senão de 8 em 8 (ou de 6 em 6 se encaixar melhor, ex.: 12, 18)
+  const groupSize = total <= 8 ? Math.max(total, 1) : total % 8 !== 0 && total % 6 === 0 ? 6 : 8;
+  const groups: number[][] = [];
+  if (singleRow) {
+    for (let n = 1; n <= total; n += groupSize) {
+      groups.push(Array.from({ length: Math.min(groupSize, total - n + 1) }, (_, i) => n + i));
+    }
+  }
+
+  // mais de 24: colunas com ímpar em cima, par embaixo (como nos switches de verdade)
   const columns: [number, number | null][] = [];
-  for (let n = 1; n <= total; n += 2) columns.push([n, n + 1 <= total ? n + 1 : null]);
+  if (!singleRow) for (let n = 1; n <= total; n += 2) columns.push([n, n + 1 <= total ? n + 1 : null]);
   // blocos de 6 colunas (12 portas), com um respiro entre eles
   const blocks: (typeof columns)[] = [];
   for (let i = 0; i < columns.length; i += 6) blocks.push(columns.slice(i, i + 6));
@@ -155,6 +189,11 @@ export function SwitchFaceplate({ sw, selectedPortId, onPortClick, canConnectFre
 
         {/* portas */}
         <div className="flex flex-wrap gap-x-5 gap-y-4">
+          {groups.map((group) => (
+            <div key={group[0]} className="flex gap-1 rounded-md bg-slate-950/40 px-1.5 py-1.5 ring-1 ring-white/5">
+              {group.map((n) => renderPort(n, false))}
+            </div>
+          ))}
           {blocks.map((block, i) => (
             <div key={i} className="flex gap-1 rounded-md bg-slate-950/40 px-1.5 py-1.5 ring-1 ring-white/5">
               {block.map(([top, bottom]) => (

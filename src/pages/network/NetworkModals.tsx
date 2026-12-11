@@ -5,18 +5,18 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Check, ExternalLink, Monitor, Search, Unplug, X } from "lucide-react";
+import { Check, ExternalLink, Monitor, Router, Search, Unplug, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { access } from "@/lib/permissions";
 import { useApiMutation } from "@/hooks/useApiMutation";
 import { useDebounce } from "@/hooks/useDebounce";
 import { computersService } from "@/services/computers";
 import {
+  devicesService,
   interfacesService,
-  switchesService,
+  type NetworkDevice,
+  type NetworkDevicePort,
   type NetworkInterface,
-  type NetworkSwitch,
-  type NetworkSwitchPort,
 } from "@/services/network";
 import { formatDateTime } from "@/lib/format";
 import { Button, ConfirmDialog, DetailList, ErrorState, Input, Modal, PageLoader, Select, Tabs, buttonClass } from "@/components/ui";
@@ -28,35 +28,35 @@ const required = (msg: string) => z.string().trim().min(1, msg);
 const MAC_RE = /^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$/;
 const IP_RE = /^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$/;
 
-/* ---------------- Novo switch ---------------- */
-const switchSchema = z.object({
+/* ---------------- Novo dispositivo ---------------- */
+const deviceSchema = z.object({
   name: required("Informe o nome"),
   facilityId: required("Selecione a unidade"),
   quantityPorts: z.coerce.number<number>().int("Use um número inteiro").min(1, "Pelo menos 1 porta"),
 });
 
-type SwitchData = z.infer<typeof switchSchema>;
+type DeviceData = z.infer<typeof deviceSchema>;
 
-export function CreateSwitchModal({
+export function CreateDeviceModal({
   open,
   onClose,
   onCreated,
 }: {
   open: boolean;
   onClose: () => void;
-  onCreated?: (s: NetworkSwitch) => void;
+  onCreated?: (d: NetworkDevice) => void;
 }) {
-  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<SwitchData>({
-    resolver: zodResolver(switchSchema),
+  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<DeviceData>({
+    resolver: zodResolver(deviceSchema),
   });
   useEffect(() => {
     if (open) reset({ name: "", facilityId: "", quantityPorts: 24 });
   }, [open, reset]);
 
   const save = useApiMutation({
-    mutationFn: switchesService.create,
+    mutationFn: devicesService.create,
     invalidate: [["network"]],
-    success: "Switch cadastrado",
+    success: "Dispositivo cadastrado",
     onSuccess: (s) => {
       onCreated?.(s);
       onClose();
@@ -68,17 +68,17 @@ export function CreateSwitchModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Novo switch"
-      description="As portas são criadas junto, numeradas de 1 até a quantidade."
+      title="Novo dispositivo"
+      description="MikroTik, switch ou outro equipamento com portas. As portas são criadas junto, numeradas de 1 até a quantidade."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
-          <Button form="switch-create" type="submit" loading={save.isPending}>Cadastrar switch</Button>
+          <Button form="device-create" type="submit" loading={save.isPending}>Cadastrar dispositivo</Button>
         </>
       }
     >
-      <form id="switch-create" onSubmit={handleSubmit((d) => save.mutate(d))} className="grid gap-4 sm:grid-cols-2">
-        <Input label="Nome" placeholder="SW-TI-01" className="sm:col-span-2" {...register("name")} error={errors.name?.message} />
+      <form id="device-create" onSubmit={handleSubmit((d) => save.mutate(d))} className="grid gap-4 sm:grid-cols-2">
+        <Input label="Nome" placeholder="SW-TI-01, MK-Matriz" className="sm:col-span-2" {...register("name")} error={errors.name?.message} />
         <FacilitySelect label="Unidade" {...register("facilityId")} error={errors.facilityId?.message} />
         <Input
           label="Quantidade de portas"
@@ -89,7 +89,7 @@ export function CreateSwitchModal({
           error={errors.quantityPorts?.message}
         />
         <div className="flex flex-wrap gap-1.5 sm:col-span-2">
-          {["8", "16", "24", "48"].map((n) => (
+          {["5", "8", "16", "24", "48"].map((n) => (
             <button
               key={n}
               type="button"
@@ -111,22 +111,24 @@ export function CreateSwitchModal({
 /* ---------------- Conectar equipamento numa porta livre ---------------- */
 const connectSchema = z
   .object({
-    mode: z.enum(["computer", "equipament"]),
+    mode: z.enum(["computer", "device", "equipament"]),
     computerId: z.string(),
+    linkedDeviceId: z.string(),
     equipament: z.string().trim(),
     ip: required("Informe o IP").regex(IP_RE, "IP inválido (ex.: 192.168.0.10)"),
     mac: required("Informe o MAC").regex(MAC_RE, "MAC inválido (ex.: AA:BB:CC:DD:EE:FF)"),
     point: required("Informe o ponto de rede"),
     ramal: z.string().trim(),
-    /* switch e porta: já vêm preenchidos quando o modal abre a partir de uma porta do switch */
-    // optional: o RHF devolve undefined para select desabilitado (switch sem porta livre)
-    switchId: z.string().optional(),
+    /* dispositivo e porta: já vêm preenchidos quando o modal abre a partir de uma porta do dispositivo */
+    // optional: o RHF devolve undefined para select desabilitado (dispositivo sem porta livre)
+    deviceId: z.string().optional(),
     portId: z.string().optional(),
   })
   .superRefine((d, ctx) => {
     if (d.mode === "computer" && !d.computerId) ctx.addIssue({ code: "custom", path: ["computerId"], message: "Escolha o computador" });
+    if (d.mode === "device" && !d.linkedDeviceId) ctx.addIssue({ code: "custom", path: ["linkedDeviceId"], message: "Escolha o dispositivo" });
     if (d.mode === "equipament" && !d.equipament) ctx.addIssue({ code: "custom", path: ["equipament"], message: "Informe o equipamento" });
-    if (!d.switchId) ctx.addIssue({ code: "custom", path: ["switchId"], message: "Escolha o switch" });
+    if (!d.deviceId) ctx.addIssue({ code: "custom", path: ["deviceId"], message: "Escolha o dispositivo" });
     else if (!d.portId) ctx.addIssue({ code: "custom", path: ["portId"], message: "Escolha uma porta livre" });
   });
 type ConnectData = z.infer<typeof connectSchema>;
@@ -204,34 +206,35 @@ function ComputerPicker({
 
 /**
  * Conecta um equipamento numa porta livre. Dois jeitos de abrir:
- * - pelo switch: `sw` + `port` já escolhidos, escolhe-se o equipamento;
- * - pelo computador: `computer` fixo, escolhe-se aqui o switch (da unidade do PC, se informada) e a porta livre.
+ * - pelo dispositivo: `device` + `port` já escolhidos, escolhe-se o que ligar (computador, outro dispositivo ou equipamento avulso);
+ * - pelo computador: `computer` fixo, escolhe-se aqui o dispositivo (da unidade do PC, se informada) e a porta livre.
  */
 export function ConnectPortModal({
   open,
   onClose,
-  sw,
+  device,
   port,
   computer: fixedComputer,
   facilityId,
 }: {
   open: boolean;
   onClose: () => void;
-  sw?: NetworkSwitch;
-  port?: NetworkSwitchPort | null;
+  device?: NetworkDevice;
+  port?: NetworkDevicePort | null;
   computer?: PickedComputer;
-  /** unidade do computador: a lista de switches começa filtrada por ela */
+  /** unidade do computador: a lista de dispositivos começa filtrada por ela */
   facilityId?: string;
 }) {
   const canListComputers = useAuth().can(access.computers);
-  const pickPort = !sw;
+  const pickPort = !device;
   const [computer, setComputer] = useState<PickedComputer | null>(null);
   const [allFacilities, setAllFacilities] = useState(false);
+  const [allLinkFacilities, setAllLinkFacilities] = useState(false);
   const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<ConnectData>({
     resolver: zodResolver(connectSchema),
   });
   const mode = watch("mode");
-  const switchId = watch("switchId");
+  const deviceId = watch("deviceId");
   const portId = watch("portId");
 
   const fixedId = fixedComputer?.id;
@@ -240,46 +243,64 @@ export function ConnectPortModal({
     if (open) {
       setComputer(fixedId ? { id: fixedId, name: fixedName ?? "" } : null);
       setAllFacilities(false);
+      setAllLinkFacilities(false);
       reset({
         mode: fixedId || canListComputers ? "computer" : "equipament",
         computerId: fixedId ?? "",
+        linkedDeviceId: "",
         equipament: "",
         ip: "",
         mac: "",
         point: "",
         ramal: "",
-        switchId: sw?.id ?? "",
+        deviceId: device?.id ?? "",
         portId: port?.id ?? "",
       });
     }
-  }, [open, reset, canListComputers, fixedId, fixedName, sw?.id, port?.id]);
+  }, [open, reset, canListComputers, fixedId, fixedName, device?.id, port?.id]);
 
-  // só quando o switch é escolhido aqui dentro
-  const switchFilter = { facilityId: allFacilities ? undefined : facilityId, size: 100 };
-  const switches = useQuery({
-    queryKey: ["network", "switches", "list", switchFilter],
-    queryFn: () => switchesService.list(switchFilter),
+  // só quando o dispositivo é escolhido aqui dentro
+  const deviceFilter = { facilityId: allFacilities ? undefined : facilityId, size: 100 };
+  const devices = useQuery({
+    queryKey: ["network", "devices", "list", deviceFilter],
+    queryFn: () => devicesService.list(deviceFilter),
     enabled: open && pickPort,
   });
   const chosen = useQuery({
-    queryKey: ["network", "switch", switchId],
-    queryFn: () => switchesService.get(switchId!),
-    enabled: open && pickPort && !!switchId,
+    queryKey: ["network", "device", deviceId],
+    queryFn: () => devicesService.get(deviceId!),
+    enabled: open && pickPort && !!deviceId,
   });
   const freePorts = (chosen.data?.ports ?? []).filter((p) => !p.networkInterface).sort((a, b) => a.port - b.port);
   const portNumber = port?.port ?? freePorts.find((p) => p.id === portId)?.port;
 
+  // aba "Dispositivo": lista para escolher o que vai ligado na porta (primeiro os da mesma unidade)
+  const ownerFacilityId = device?.facility?.id;
+  const linkFilter = { facilityId: allLinkFacilities ? undefined : ownerFacilityId, size: 100 };
+  const linkable = useQuery({
+    queryKey: ["network", "devices", "list", linkFilter],
+    queryFn: () => devicesService.list(linkFilter),
+    enabled: open && !!device && mode === "device",
+  });
+  // fora o próprio dono da porta e os que já estão ligados nele
+  const alreadyHere = new Set((device?.ports ?? []).map((p) => p.networkInterface?.linkedDevice?.id).filter(Boolean));
+  const linkOptions = (linkable.data?.items ?? []).filter((d) => d.id !== device?.id && !alreadyHere.has(d.id));
+
   const save = useApiMutation({
     mutationFn: interfacesService.create,
     invalidate: [["network"]],
-    success: (i) => `${i.equipament} conectado na porta ${i.networkSwitchPort?.port ?? portNumber ?? ""}`,
+    success: (i) => `${i.equipament} conectado na porta ${i.networkDevicePort?.port ?? portNumber ?? ""}`,
     onSuccess: onClose,
   });
 
   const submit = (d: ConnectData) => {
     save.mutate({
-      networkSwitchPortId: d.portId!,
-      ...(d.mode === "computer" ? { computerId: d.computerId } : { equipament: d.equipament }),
+      networkDevicePortId: d.portId!,
+      ...(d.mode === "computer"
+        ? { computerId: d.computerId }
+        : d.mode === "device"
+          ? { linkedDeviceId: d.linkedDeviceId }
+          : { equipament: d.equipament }),
       ip: d.ip,
       mac: d.mac.toUpperCase(),
       point: d.point,
@@ -292,8 +313,8 @@ export function ConnectPortModal({
       open={open}
       onClose={onClose}
       size="lg"
-      title={sw ? `Conectar na porta ${port?.port ?? ""}` : fixedComputer ? `Conectar ${fixedComputer.name}` : "Conectar equipamento"}
-      description={sw ? `${sw.name}${sw.facility ? ` · ${sw.facility.name}` : ""}` : "Escolha o switch e uma porta livre."}
+      title={device ? `Conectar na porta ${port?.port ?? ""}` : fixedComputer ? `Conectar ${fixedComputer.name}` : "Conectar equipamento"}
+      description={device ? `${device.name}${device.facility ? ` · ${device.facility.name}` : ""}` : "Escolha o dispositivo e uma porta livre."}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancelar</Button>
@@ -309,7 +330,8 @@ export function ConnectPortModal({
               value={mode ?? "computer"}
               onChange={(k) => setValue("mode", k, { shouldValidate: false })}
               tabs={[
-                ...(canListComputers ? [{ key: "computer" as const, label: "Computador do inventário" }] : []),
+                ...(canListComputers ? [{ key: "computer" as const, label: "Computador" }] : []),
+                ...(device ? [{ key: "device" as const, label: "Dispositivo" }] : []),
                 { key: "equipament" as const, label: "Outro equipamento" },
               ]}
             />
@@ -318,29 +340,29 @@ export function ConnectPortModal({
         {pickPort && (
           <>
             <Select
-              key={switches.isLoading ? "loading" : "ready"}
-              label="Switch"
-              placeholder={switches.isLoading ? "Carregando..." : "Selecione o switch"}
-              options={(switches.data?.items ?? []).map((s) => ({
+              key={devices.isLoading ? "loading" : "ready"}
+              label="Dispositivo"
+              placeholder={devices.isLoading ? "Carregando..." : "Selecione o dispositivo"}
+              options={(devices.data?.items ?? []).map((s) => ({
                 value: s.id,
                 label: facilityId && !allFacilities ? s.name : `${s.name}${s.facility ? ` · ${s.facility.name}` : ""}`,
               }))}
-              {...register("switchId", { onChange: () => setValue("portId", "") })}
-              error={errors.switchId?.message}
+              {...register("deviceId", { onChange: () => setValue("portId", "") })}
+              error={errors.deviceId?.message}
               hint={
-                switches.data && !switches.data.items.length
+                devices.data && !devices.data.items.length
                   ? facilityId && !allFacilities
-                    ? "Nenhum switch na unidade deste computador."
-                    : "Nenhum switch cadastrado."
+                    ? "Nenhum dispositivo na unidade deste computador."
+                    : "Nenhum dispositivo cadastrado."
                   : undefined
               }
             />
             <Select
-              key={`${switchId}-${chosen.isLoading ? "loading" : "ready"}`}
+              key={`${deviceId}-${chosen.isLoading ? "loading" : "ready"}`}
               label="Porta livre"
-              disabled={!switchId || chosen.isLoading || !freePorts.length}
+              disabled={!deviceId || chosen.isLoading || !freePorts.length}
               placeholder={
-                !switchId ? "Escolha o switch primeiro" : chosen.isLoading ? "Carregando..." : freePorts.length ? "Selecione a porta" : "Nenhuma porta livre"
+                !deviceId ? "Escolha o dispositivo primeiro" : chosen.isLoading ? "Carregando..." : freePorts.length ? "Selecione a porta" : "Nenhuma porta livre"
               }
               options={freePorts.map((p) => ({ value: p.id, label: `Porta ${p.port}` }))}
               {...register("portId")}
@@ -354,12 +376,12 @@ export function ConnectPortModal({
                   checked={allFacilities}
                   onChange={(e) => {
                     setAllFacilities(e.target.checked);
-                    setValue("switchId", "");
+                    setValue("deviceId", "");
                     setValue("portId", "");
                   }}
                   className="size-4 rounded border-slate-600 bg-slate-900 text-brand-600 focus:ring-brand-600"
                 />
-                Mostrar switches de outras unidades
+                Mostrar dispositivos de outras unidades
               </label>
             )}
           </>
@@ -375,6 +397,42 @@ export function ConnectPortModal({
               }}
               error={errors.computerId?.message}
             />
+          ) : mode === "device" ? (
+            <div className="space-y-2">
+              <Select
+                key={`link-${allLinkFacilities}-${linkable.isLoading ? "loading" : "ready"}`}
+                label="Dispositivo ligado nesta porta"
+                placeholder={linkable.isLoading ? "Carregando..." : linkOptions.length ? "Selecione o dispositivo" : "Nenhum dispositivo disponível"}
+                disabled={linkable.isLoading || !linkOptions.length}
+                options={linkOptions.map((d) => ({
+                  value: d.id,
+                  label: allLinkFacilities || !ownerFacilityId ? `${d.name}${d.facility ? ` · ${d.facility.name}` : ""}` : d.name,
+                }))}
+                {...register("linkedDeviceId")}
+                error={errors.linkedDeviceId?.message}
+                hint={
+                  linkable.data && !linkOptions.length
+                    ? ownerFacilityId && !allLinkFacilities
+                      ? "Nenhum outro dispositivo nesta unidade."
+                      : "Nenhum outro dispositivo cadastrado."
+                    : "Ex.: o switch que recebe rede desta porta. Um dispositivo só pode estar ligado em uma porta."
+                }
+              />
+              {ownerFacilityId && (
+                <label className="flex items-center gap-2 text-sm text-slate-400">
+                  <input
+                    type="checkbox"
+                    checked={allLinkFacilities}
+                    onChange={(e) => {
+                      setAllLinkFacilities(e.target.checked);
+                      setValue("linkedDeviceId", "");
+                    }}
+                    className="size-4 rounded border-slate-600 bg-slate-900 text-brand-600 focus:ring-brand-600"
+                  />
+                  Mostrar dispositivos de outras unidades
+                </label>
+              )}
+            </div>
           ) : (
             <Input
               label="Equipamento"
@@ -403,12 +461,12 @@ export function ConnectPortModal({
 export function InterfaceDetailModal({
   interfaceId,
   onClose,
-  showSwitchLink = true,
+  showDeviceLink = true,
 }: {
   interfaceId: string | null;
   onClose: () => void;
-  /** no próprio switch o link "Ver no switch" não faz sentido */
-  showSwitchLink?: boolean;
+  /** no próprio dispositivo o link "Ver no dispositivo" não faz sentido */
+  showDeviceLink?: boolean;
 }) {
   const canWrite = useAuth().can(access.networkWrite);
   const canSeeComputers = useAuth().can(access.computers);
@@ -429,7 +487,7 @@ export function InterfaceDetailModal({
     },
   });
 
-  const sw = data?.networkSwitchPort?.networkSwitch;
+  const sw = data?.networkDevicePort?.networkDevice;
 
   return (
     <>
@@ -438,7 +496,7 @@ export function InterfaceDetailModal({
         onClose={onClose}
         size="lg"
         title={data?.equipament ?? "Interface de rede"}
-        description={data?.networkSwitchPort ? `Porta ${data.networkSwitchPort.port}${sw ? ` do ${sw.name}` : ""}` : undefined}
+        description={data?.networkDevicePort ? `Porta ${data.networkDevicePort.port}${sw ? ` do ${sw.name}` : ""}` : undefined}
         footer={
           <>
             {canWrite && data && (
@@ -446,9 +504,14 @@ export function InterfaceDetailModal({
                 Desconectar
               </Button>
             )}
-            {showSwitchLink && sw && (
-              <Link to={`/network/switches/${sw.id}`} onClick={onClose} className={buttonClass("secondary")}>
-                <ExternalLink className="size-4" /> Ver no switch
+            {data?.linkedDevice && (
+              <Link to={`/network/devices/${data.linkedDevice.id}`} onClick={onClose} className={buttonClass("secondary")}>
+                <Router className="size-4" /> Abrir {data.linkedDevice.name}
+              </Link>
+            )}
+            {showDeviceLink && sw && (
+              <Link to={`/network/devices/${sw.id}`} onClick={onClose} className={buttonClass("secondary")}>
+                <ExternalLink className="size-4" /> Ver no dispositivo
               </Link>
             )}
             <Button variant="secondary" onClick={onClose}>Fechar</Button>
@@ -469,7 +532,7 @@ export function InterfaceDetailModal({
         title="Desconectar equipamento?"
         message={
           <>
-            <strong className="text-slate-200">{data?.equipament}</strong> sai da porta {data?.networkSwitchPort?.port}
+            <strong className="text-slate-200">{data?.equipament}</strong> sai da porta {data?.networkDevicePort?.port}
             {sw ? ` do ${sw.name}` : ""} e a porta fica livre. O registro da interface (IP, MAC, ponto) é apagado.
           </>
         }
@@ -483,7 +546,7 @@ export function InterfaceDetailModal({
 }
 
 function InterfaceDetails({ data, linkComputer, onNavigate }: { data: NetworkInterface; linkComputer: boolean; onNavigate: () => void }) {
-  const sw = data.networkSwitchPort?.networkSwitch;
+  const sw = data.networkDevicePort?.networkDevice;
   return (
     <div className="-mx-5 -my-4">
       <DetailList
@@ -492,10 +555,24 @@ function InterfaceDetails({ data, linkComputer, onNavigate }: { data: NetworkInt
             label: "Tipo",
             value: data.computer ? (
               <span className="inline-flex items-center gap-1.5 text-emerald-300"><Check className="size-3.5" /> Computador do inventário</span>
+            ) : data.linkedDevice ? (
+              <span className="inline-flex items-center gap-1.5 text-sky-300"><Router className="size-3.5" /> Dispositivo de rede</span>
             ) : (
-              <span className="text-sky-300">Outro equipamento</span>
+              <span className="text-slate-300">Outro equipamento</span>
             ),
           },
+          ...(data.linkedDevice
+            ? [
+                {
+                  label: "Dispositivo ligado",
+                  value: (
+                    <Link to={`/network/devices/${data.linkedDevice.id}`} onClick={onNavigate} className="text-sky-300 hover:underline">
+                      {data.linkedDevice.name}
+                    </Link>
+                  ),
+                },
+              ]
+            : []),
           {
             label: "Computador",
             value: data.computer ? (
@@ -514,8 +591,8 @@ function InterfaceDetails({ data, linkComputer, onNavigate }: { data: NetworkInt
           { label: "MAC", value: data.mac ? <span className="font-mono">{data.mac}</span> : "—" },
           { label: "Ponto de rede", value: data.point },
           { label: "Ramal", value: data.ramal || "—" },
-          { label: "Switch", value: sw?.name ?? "—" },
-          { label: "Porta", value: data.networkSwitchPort?.port ?? "—" },
+          { label: "Dispositivo", value: sw?.name ?? "—" },
+          { label: "Porta", value: data.networkDevicePort?.port ?? "—" },
           { label: "Unidade", value: sw?.facility?.name ?? "—" },
           { label: "Conectado em", value: formatDateTime(data.createdAt) },
         ]}

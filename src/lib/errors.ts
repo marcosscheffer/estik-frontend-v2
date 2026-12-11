@@ -27,20 +27,27 @@ export function getErrorMessage(error: unknown, fallback = "Algo deu errado"): s
     if (status === 409 && error.config?.method === "delete" && /^\/items\//.test(url)) {
       return "O item já tem saldo ou movimentações e não pode ser apagado.";
     }
-    // rede: SwitchInUseException e PortAlreadyInUseException viram 409
-    if (status === 409 && error.config?.method === "delete" && /^\/networks\/switchs\//.test(url)) {
-      return "O switch ainda tem equipamentos ligados. Desconecte as portas antes de apagar.";
+    // rede: DeviceInUseException, PortAlreadyInUseException e linked_device_id UNIQUE viram 409
+    if (status === 409 && error.config?.method === "delete" && /^\/networks\/devices\//.test(url)) {
+      return "O dispositivo ainda tem equipamentos ligados ou está ligado na porta de outro dispositivo. Desconecte antes de apagar.";
     }
     if (status === 409 && url === "/networks/interfaces") {
-      return "Essa porta já está em uso. Recarregue a página para ver quem está nela.";
+      // a porta ocupada vem da regra do use case; o resto é a constraint UNIQUE do linked_device_id
+      if (data?.message === "This port is already in use") {
+        return "Essa porta já está em uso. Recarregue a página para ver quem está nela.";
+      }
+      return "Esse dispositivo já está ligado em outra porta. Desconecte de lá antes.";
     }
     if (status === 400 && url === "/networks/interfaces" && data?.message === "Equipament is required") {
-      return "Escolha um computador ou informe o nome do equipamento.";
+      return "Escolha um computador ou dispositivo, ou informe o nome do equipamento.";
     }
-    if (status === 400 && data?.message === "Quantity ports for switch is invalid") {
+    if (status === 400 && url === "/networks/interfaces" && data?.message === "A device cannot be linked to itself") {
+      return "Um dispositivo não pode ser ligado numa porta dele mesmo.";
+    }
+    if (status === 400 && /^Quantity ports for (device|switch) is invalid$/.test(data?.message ?? "")) {
       return "Quantidade de portas inválida.";
     }
-    if (status === 404 && url.startsWith("/networks")) return "Esse switch ou interface não existe mais.";
+    if (status === 404 && url.startsWith("/networks")) return "Esse dispositivo ou interface não existe mais.";
     // trocar o perfil ou desativar a própria conta
     if (status === 409 && /^\/users\/[^/]+\/(assign|deactivate)$/.test(url)) {
       return "Você não pode alterar o próprio papel ou status.";

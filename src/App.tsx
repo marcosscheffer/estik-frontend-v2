@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import { access } from "@/lib/permissions";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { GuestRoute, ProtectedRoute, PermissionRoute } from "@/components/layout/RouteGuards";
@@ -35,9 +35,22 @@ import { ProfilePage } from "@/pages/ProfilePage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { RolesPage } from "@/pages/access/RolesPage";
 import { SpecializationsPage } from "@/pages/access/SpecializationsPage";
-import { SwitchesPage } from "@/pages/network/SwitchesPage";
-import { SwitchDetailPage } from "@/pages/network/SwitchDetailPage";
+import { DevicesPage } from "@/pages/network/DevicesPage";
+import { DeviceDetailPage } from "@/pages/network/DeviceDetailPage";
 import { InterfacesPage } from "@/pages/network/InterfacesPage";
+import { TopologyPage } from "@/pages/network/TopologyPage";
+
+/** key pelo id: ir de um dispositivo para outro (porta azul, topologia) zera o estado da página. */
+function DeviceDetailRoute() {
+  const { id } = useParams();
+  return <DeviceDetailPage key={id} />;
+}
+
+/** Rotas antigas (/network/switches/...) continuam funcionando. */
+function LegacySwitchRedirect() {
+  const { id } = useParams();
+  return <Navigate to={id ? `/network/devices/${id}` : "/network/devices"} replace />;
+}
 
 export default function App() {
   return (
@@ -93,9 +106,12 @@ export default function App() {
           </Route>
 
           <Route element={<PermissionRoute need={access.network} />}>
-            <Route path="network" element={<Navigate to="/network/switches" replace />} />
-            <Route path="network/switches" element={<SwitchesPage />} />
-            <Route path="network/switches/:id" element={<SwitchDetailPage />} />
+            <Route path="network" element={<Navigate to="/network/devices" replace />} />
+            <Route path="network/devices" element={<DevicesPage />} />
+            <Route path="network/devices/:id" element={<DeviceDetailRoute />} />
+            <Route path="network/topology" element={<TopologyPage />} />
+            <Route path="network/switches" element={<LegacySwitchRedirect />} />
+            <Route path="network/switches/:id" element={<LegacySwitchRedirect />} />
             <Route path="network/interfaces" element={<InterfacesPage />} />
           </Route>
 

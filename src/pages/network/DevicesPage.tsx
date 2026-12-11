@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { access } from "@/lib/permissions";
 import { useFilters } from "@/hooks/useFilters";
 import { useViewMode } from "@/hooks/useViewMode";
-import { switchesService, type NetworkSwitchSummary } from "@/services/network";
+import { devicesService, type NetworkDeviceSummary } from "@/services/network";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import {
   Button,
@@ -23,12 +23,12 @@ import {
   ViewToggle,
 } from "@/components/ui";
 import { FacilitySelect } from "@/components/LookupSelects";
-import { CreateSwitchModal } from "./NetworkModals";
+import { CreateDeviceModal } from "./NetworkModals";
 
-function SwitchCard({ sw }: { sw: NetworkSwitchSummary }) {
+function DeviceCard({ sw }: { sw: NetworkDeviceSummary }) {
   const navigate = useNavigate();
   return (
-    <Tile onClick={() => navigate(`/network/switches/${sw.id}`)}>
+    <Tile onClick={() => navigate(`/network/devices/${sw.id}`)}>
       <div className="flex items-start gap-3">
         <TileIcon icon={Router} className="bg-teal-500/15 text-teal-300" />
         <div className="min-w-0">
@@ -54,12 +54,12 @@ function SwitchCard({ sw }: { sw: NetworkSwitchSummary }) {
   );
 }
 
-export function SwitchesPage() {
+export function DevicesPage() {
   const { can } = useAuth();
   const canWrite = can(access.networkWrite);
   const navigate = useNavigate();
   const [createOpen, setCreateOpen] = useState(false);
-  const [view, setView] = useViewMode("switches");
+  const [view, setView] = useViewMode("devices");
   const { filters, page, setFilter, setPage } = useFilters({ name: "", facilityId: "" });
   const [, setParams] = useSearchParams();
   const hasFilters = !!(filters.name || filters.facilityId);
@@ -67,43 +67,43 @@ export function SwitchesPage() {
 
   const query = { ...filters, page, size: 20 };
   const { data, isLoading, isFetching, error } = useQuery({
-    queryKey: ["network", "switches", "list", query],
-    queryFn: () => switchesService.list(query),
+    queryKey: ["network", "devices", "list", query],
+    queryFn: () => devicesService.list(query),
     placeholderData: keepPreviousData,
   });
 
   const empty = hasFilters ? (
     <EmptyState
       icon={<SearchX className="size-5" />}
-      title="Nenhum switch encontrado"
-      message="Nenhum switch bate com esses filtros."
+      title="Nenhum dispositivo encontrado"
+      message="Nenhum dispositivo bate com esses filtros."
       action={<Button size="sm" variant="secondary" icon={<FilterX className="size-4" />} onClick={clearFilters}>Limpar filtros</Button>}
     />
   ) : (
     <EmptyState
       icon={<Router className="size-5" />}
-      title="Nenhum switch cadastrado"
-      message={canWrite ? "Cadastre os switches de cada unidade para mapear o que está ligado em cada porta." : "Ainda não há switches cadastrados."}
-      action={canWrite ? <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setCreateOpen(true)}>Novo switch</Button> : undefined}
+      title="Nenhum dispositivo cadastrado"
+      message={canWrite ? "Cadastre os dispositivos de cada unidade (MikroTik, switches...) para mapear o que está ligado em cada porta." : "Ainda não há dispositivos cadastrados."}
+      action={canWrite ? <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setCreateOpen(true)}>Novo dispositivo</Button> : undefined}
     />
   );
 
   return (
     <>
       <PageHeader
-        title="Switches"
-        description="Switches de rede por unidade. Abra um para ver as portas e o que está ligado nelas."
+        title="Dispositivos"
+        description="Dispositivos de rede por unidade (MikroTik, switches...). Abra um para ver as portas e o que está ligado nelas."
         actions={
           <>
             <ViewToggle value={view} onChange={setView} />
-            {canWrite && <Button icon={<Plus className="size-4" />} onClick={() => setCreateOpen(true)}>Novo switch</Button>}
+            {canWrite && <Button icon={<Plus className="size-4" />} onClick={() => setCreateOpen(true)}>Novo dispositivo</Button>}
           </>
         }
       />
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-800 p-4">
           <div className="w-full min-w-56 flex-1">
-            <SearchInput value={filters.name} onChange={(v) => setFilter("name", v)} placeholder="Buscar switch pelo nome" />
+            <SearchInput value={filters.name} onChange={(v) => setFilter("name", v)} placeholder="Buscar dispositivo pelo nome" />
           </div>
           <FacilitySelect
             filter
@@ -121,13 +121,13 @@ export function SwitchesPage() {
         {error ? (
           <div className="p-4"><ErrorState error={error} /></div>
         ) : view === "grid" ? (
-          <CardGrid rows={data?.items} loading={isLoading || isFetching} rowKey={(s) => s.id} empty={empty} renderCard={(s) => <SwitchCard sw={s} />} />
+          <CardGrid rows={data?.items} loading={isLoading || isFetching} rowKey={(s) => s.id} empty={empty} renderCard={(s) => <DeviceCard sw={s} />} />
         ) : (
           <Table
             rows={data?.items}
             loading={isLoading || isFetching}
             rowKey={(s) => s.id}
-            onRowClick={(s) => navigate(`/network/switches/${s.id}`)}
+            onRowClick={(s) => navigate(`/network/devices/${s.id}`)}
             empty={empty}
             columns={[
               { header: "Nome", className: "w-full max-w-0", cell: (s) => <span className="block truncate font-medium text-slate-100" title={s.name}>{s.name}</span> },
@@ -139,7 +139,7 @@ export function SwitchesPage() {
         )}
         {data && <Pagination page={page} totalPages={data.totalPages} totalItems={data.totalItems} onChange={setPage} />}
       </Card>
-      <CreateSwitchModal open={createOpen} onClose={() => setCreateOpen(false)} onCreated={(s) => navigate(`/network/switches/${s.id}`)} />
+      <CreateDeviceModal open={createOpen} onClose={() => setCreateOpen(false)} onCreated={(s) => navigate(`/network/devices/${s.id}`)} />
     </>
   );
 }
