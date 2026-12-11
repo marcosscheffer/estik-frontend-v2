@@ -43,6 +43,8 @@ const routeAccents: [string, AccentName][] = [
   ["/stock", "emerald"],
   ["/items", "emerald"],
   ["/categories", "emerald"],
+  // Rede
+  ["/network", "teal"],
   // Administração
   ["/facilities", "violet"],
   ["/departaments", "violet"],

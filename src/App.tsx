@@ -35,6 +35,9 @@ import { ProfilePage } from "@/pages/ProfilePage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { RolesPage } from "@/pages/access/RolesPage";
 import { SpecializationsPage } from "@/pages/access/SpecializationsPage";
+import { SwitchesPage } from "@/pages/network/SwitchesPage";
+import { SwitchDetailPage } from "@/pages/network/SwitchDetailPage";
+import { InterfacesPage } from "@/pages/network/InterfacesPage";
 
 export default function App() {
   return (
@@ -87,6 +90,13 @@ export default function App() {
             <Route path="stock/purchases" element={<PurchasesPage />} />
             <Route path="stock/purchases/:id" element={<PurchaseDetailPage />} />
             <Route path="stock/suppliers" element={<SuppliersPage />} />
+          </Route>
+
+          <Route element={<PermissionRoute need={access.network} />}>
+            <Route path="network" element={<Navigate to="/network/switches" replace />} />
+            <Route path="network/switches" element={<SwitchesPage />} />
+            <Route path="network/switches/:id" element={<SwitchDetailPage />} />
+            <Route path="network/interfaces" element={<InterfacesPage />} />
           </Route>
 
           <Route element={<PermissionRoute need={access.facilities} />}>

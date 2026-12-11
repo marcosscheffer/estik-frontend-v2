@@ -18,6 +18,8 @@ export type Permission =
   | "SOLUTION_READ"
   | "SOLUTION_WORK"
   | "SOLUTION_MANAGE"
+  | "NETWORK_READ"
+  | "NETWORK_MANAGE"
   | "SYSTEM_MANAGE";
 export type TicketStatus = "OPEN" | "FORWARDED" | "REFORWARDED" | "PROGRESS" | "CANCELLED" | "RESOLVED";
 export type TicketPriority = "MILD" | "MODERATE" | "URGENT";

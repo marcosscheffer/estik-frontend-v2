@@ -17,6 +17,9 @@ export const IMPLIED: Partial<Record<Permission, Permission[]>> = {
   COMPUTER_MANAGE: ["COMPUTER_READ", "FACILITY_MANAGE"],
   SOLUTION_WORK: ["SOLUTION_READ"],
   SOLUTION_MANAGE: ["SOLUTION_READ", "SOLUTION_WORK"],
+  // a rede filtra os switches por unidade (GET /facilities)
+  NETWORK_READ: ["FACILITY_MANAGE"],
+  NETWORK_MANAGE: ["NETWORK_READ", "FACILITY_MANAGE"],
   // perfil de sistema = acesso total
   SYSTEM_MANAGE: [
     "TICKET_OPEN",
@@ -32,6 +35,8 @@ export const IMPLIED: Partial<Record<Permission, Permission[]>> = {
     "SOLUTION_READ",
     "SOLUTION_WORK",
     "SOLUTION_MANAGE",
+    "NETWORK_READ",
+    "NETWORK_MANAGE",
   ],
 };
 
@@ -129,6 +134,21 @@ export const PERMISSION_GROUPS: { title: string; items: PermissionItem[] }[] = [
     ],
   },
   {
+    title: "Rede",
+    items: [
+      {
+        value: "NETWORK_READ",
+        label: "Ver rede",
+        hint: "Vê os switches, as portas e as interfaces de rede. Não altera nada. Inclui Unidades e departamentos.",
+      },
+      {
+        value: "NETWORK_MANAGE",
+        label: "Gerenciar rede",
+        hint: "Tudo de Ver rede, e também cria e apaga switches e liga e desliga equipamentos nas portas. Inclui Unidades e departamentos.",
+      },
+    ],
+  },
+  {
     title: "Administração",
     items: [
       {
@@ -205,4 +225,7 @@ export const access = {
   solutionModerate: "SOLUTION_MANAGE",
   // lê a conversa de qualquer chamado (só leitura)
   superviseChats: ["TICKET_SUPERVISOR", "TICKET_MANAGE"],
+  // rede: GET /networks/** pede NETWORK_READ, o resto NETWORK_MANAGE
+  network: "NETWORK_READ",
+  networkWrite: "NETWORK_MANAGE",
 } as const satisfies Record<string, Need>;

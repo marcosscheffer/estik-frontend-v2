@@ -4,6 +4,9 @@ import clsx from "clsx";
 import {
   Boxes,
   Building2,
+  Cable,
+  EthernetPort,
+  Router,
   ChevronDown,
   ClipboardList,
   FileText,
@@ -77,6 +80,14 @@ const groups: NavGroup[] = [
       { to: "/stock/purchases", label: "Notas fiscais", icon: FileText, need: access.stockWrite },
       { to: "/stock/suppliers", label: "Fornecedores", icon: Truck, need: access.stockWrite },
       // Itens e Categorias agora são criados/editados dentro de Saldos (as rotas /items e /categories continuam existindo)
+    ],
+  },
+  {
+    title: "Rede",
+    icon: EthernetPort,
+    items: [
+      { to: "/network/switches", label: "Switches", icon: Router, need: access.network },
+      { to: "/network/interfaces", label: "Interfaces", icon: Cable, need: access.network },
     ],
   },
   {

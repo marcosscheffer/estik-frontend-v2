@@ -27,6 +27,20 @@ export function getErrorMessage(error: unknown, fallback = "Algo deu errado"): s
     if (status === 409 && error.config?.method === "delete" && /^\/items\//.test(url)) {
       return "O item já tem saldo ou movimentações e não pode ser apagado.";
     }
+    // rede: SwitchInUseException e PortAlreadyInUseException viram 409
+    if (status === 409 && error.config?.method === "delete" && /^\/networks\/switchs\//.test(url)) {
+      return "O switch ainda tem equipamentos ligados. Desconecte as portas antes de apagar.";
+    }
+    if (status === 409 && url === "/networks/interfaces") {
+      return "Essa porta já está em uso. Recarregue a página para ver quem está nela.";
+    }
+    if (status === 400 && url === "/networks/interfaces" && data?.message === "Equipament is required") {
+      return "Escolha um computador ou informe o nome do equipamento.";
+    }
+    if (status === 400 && data?.message === "Quantity ports for switch is invalid") {
+      return "Quantidade de portas inválida.";
+    }
+    if (status === 404 && url.startsWith("/networks")) return "Esse switch ou interface não existe mais.";
     // trocar o perfil ou desativar a própria conta
     if (status === 409 && /^\/users\/[^/]+\/(assign|deactivate)$/.test(url)) {
       return "Você não pode alterar o próprio papel ou status.";
